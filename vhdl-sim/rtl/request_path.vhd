@@ -1,0 +1,64 @@
+-- =============================================================================
+-- request_path.vhd  --  CPU request path of the AMTD controller (structural)
+-- -----------------------------------------------------------------------------
+-- Wires up the top-left of the Nov 25 system diagram:
+--
+--   ProgramAddress --+--> Flag Table (Program Address) --Mov--+
+--                    +--> Beneš "Old" (OldKey) --AddrOut--> A |
+--                    +--> Beneš "New" (NewKey) --AddrOut--> B +-> Old/New Mux -> PhysAddress
+--
+-- Everything arrives 1 cycle after ProgramAddress (registered flag read +
+-- registered Beneš outputs), and PhysAddress is what goes to the Arbiter's
+-- CPU_Addr. KeyStorage and the Churn Engine sit outside this block: their
+-- signals come in as ports so the test can play the churn's role.
+-- =============================================================================
+library ieee;
+use ieee.std_logic_1164.all;
+
+entity request_path is
+    port (
+        clk            : in  std_logic;
+        Greset         : in  std_logic;
+        ProgramAddress : in  std_logic_vector(31 downto 0);
+        OldKey         : in  std_logic_vector(55 downto 0);
+        NewKey         : in  std_logic_vector(55 downto 0);
+        -- Flag Table write port (from the Churn Engine)
+        FlagAddr       : in  std_logic_vector(31 downto 0);
+        SetFlags       : in  std_logic;
+        MovIn          : in  std_logic;
+        BuffIn         : in  std_logic;
+        Epoch          : in  std_logic;
+        -- outputs
+        PhysAddress    : out std_logic_vector(31 downto 0);   -- -> Arbiter CPU_Addr
+        Mov            : out std_logic;
+        Buff           : out std_logic
+    );
+end entity request_path;
+
+architecture structural of request_path is
+    signal old_addr, new_addr : std_logic_vector(31 downto 0);
+    signal mov_s              : std_logic;
+begin
+    u_flags : entity work.flag_table
+        generic map (BLOCK_BITS => 16, OFFSET_BITS => 6, REGISTERED_READ => true)
+        port map (
+            clk => clk, Greset => Greset,
+            ProgramAddress => ProgramAddress, Mov => mov_s, Buff => Buff,
+            Addr => FlagAddr, SetFlags => SetFlags, MovIn => MovIn, BuffIn => BuffIn,
+            Epoch => Epoch
+        );
+
+    u_old : entity work.benes_addr32
+        port map (clk => clk, Greset => Greset, Addr => ProgramAddress,
+                  Key => OldKey, AddrOut => old_addr);
+
+    u_new : entity work.benes_addr32
+        port map (clk => clk, Greset => Greset, Addr => ProgramAddress,
+                  Key => NewKey, AddrOut => new_addr);
+
+    u_mux : entity work.nbit_mux2
+        generic map (N => 32)
+        port map (A => old_addr, B => new_addr, Sel => mov_s, Y => PhysAddress);
+
+    Mov <= mov_s;
+end architecture structural;
