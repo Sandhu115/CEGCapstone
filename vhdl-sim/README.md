@@ -122,7 +122,10 @@ clearing" trick: flip it at the start of each churn and every block reads "not m
 2. **RAM size vs Beneš size don't match.** The Beneš scrambles a 16-bit block index; with 64-byte
    blocks that spans 65,536 × 64 B = **4 MB = 20 word-address bits**. The RAM address on the diagram
    is **19 bits (2 MB)**. If the Arbiter drops the top bit, two logical blocks can land on the same
-   word. Either the RAM address needs 20 bits, or the scrambled index needs to be 15 bits.
+   word. Either the RAM address needs 20 bits, or the index has to shrink. A Beneš network needs a
+   power-of-two number of lines, so the next size down is an 8-bit index (256 blocks, 16 KB, 20-bit key),
+   not 15 bits. 4 MB also doesn't fit in Artix-7 block RAM, so an FPGA build needs the board's external
+   DRAM or the smaller index.
 3. **KeyGen must react to the edge of StartChurn**, not its level, or a StartChurn held high for
    several cycles shifts KeyStorage several times and loses the old key. Fixed in `key_gen.vhd` (KG-09).
 4. **Churn facts for Ben** (from the model, 16-bit index): one full churn = 65,520 reads + 65,520 writes
