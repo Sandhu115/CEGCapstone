@@ -1,4 +1,23 @@
 v 4
+file . "churn_engine_datapath.vhd" "f2dd05183e1d94fa8e58e3862bffb580739c1e77" "20261201155352.335":
+  entity churn_engine_datapath at 1( 0) + 0 on 275;
+  architecture structural of churn_engine_datapath at 52( 2133) + 0 on 276;
+file . "churn_engine_controlpath.vhd" "f9d009666b3ff3f627d207e8429e064f7865be74" "20261201155352.334":
+  entity churn_engine_controlpath at 1( 0) + 0 on 273;
+  architecture structural of churn_engine_controlpath at 49( 1965) + 0 on 274;
+file . "primitives.vhd" "cc27049580885a3f63258fb06c5731638e404622" "20261201155352.333":
+  entity dff_r at 4( 240) + 0 on 261;
+  architecture rtl of dff_r at 17( 504) + 0 on 262;
+  entity dff_s at 34( 1043) + 0 on 263;
+  architecture rtl of dff_s at 47( 1307) + 0 on 264;
+  entity reg_en at 64( 1837) + 0 on 265;
+  architecture structural of reg_en at 80( 2210) + 0 on 266;
+  entity mux2to1 at 106( 3037) + 0 on 267;
+  architecture structural of mux2to1 at 121( 3399) + 0 on 268;
+  entity mux_n_to_1 at 129( 3747) + 0 on 269;
+  architecture structural of mux_n_to_1 at 146( 4196) + 0 on 270;
+  entity up_counter at 176( 5416) + 0 on 271;
+  architecture structural of up_counter at 192( 5770) + 0 on 272;
 file . "flag_table.vhd" "1fbe25342e3a51149dc78566502b0a97cb15f221" "20261112182643.889":
   entity flag_table at 1( 0) + 0 on 85;
   architecture behavioral of flag_table at 31( 1579) + 0 on 86;
@@ -47,9 +66,10 @@ file . "behavioral_ram.vhd" "3508d43e158d18ec31e7bf7db659a28477b5a3a9" "20261112
 file . "behavioral_ram_tb.vhd" "f4aa6f53ed0b38562bdd33c3ea1f5e7937c6289d" "20261112164328.673":
   entity behavioral_ram_tb at 1( 0) + 0 on 83;
   architecture sim of behavioral_ram_tb at 8( 136) + 0 on 84;
-file . "churn_engine_tb.vhd" "1cdad87f3ce87098db26c027eebebc0957b069e7" "20261122191033.960":
-  entity churn_engine_tb at 1( 0) + 0 on 177;
-  architecture sim of churn_engine_tb at 9( 153) + 0 on 178;
-file . "churn_engine.vhd" "2a2011b3cdd429cf1aec619c5e346684aaeefbf0" "20261122191033.957":
-  entity churn_engine at 1( 0) + 0 on 175;
-  architecture behavioral of churn_engine at 48( 1868) + 0 on 176;
+file . "churn_engine_tb.vhd" "1cdad87f3ce87098db26c027eebebc0957b069e7" "20261201155352.341":
+  entity churn_engine_tb at 1( 0) + 0 on 280;
+  architecture sim of churn_engine_tb at 9( 153) + 0 on 281;
+file . "churn_engine.vhd" "64369051d30de31275f242390f3c39f6da8570ff" "20261201155352.338":
+  entity churn_engine at 1( 0) + 0 on 277;
+  architecture behavioral of churn_engine at 51( 2042) + 0 on 278;
+  architecture structural of churn_engine at 317( 12295) + 0 on 279;
