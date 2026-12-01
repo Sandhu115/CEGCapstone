@@ -114,10 +114,10 @@ begin
             );
     end generate gen_stage_6;
 
-    stage_0 <= logical_address(23 downto 8);
+    stage_0 <= logical_address(21 downto 6);
 
-    physical_address(31 downto 24) <= logical_address(31 downto 24);
-    physical_address(23 downto 8)  <= stage_7;
-    physical_address(7 downto 0)   <= logical_address(7 downto 0);
+    physical_address(31 downto 22) <= logical_address(31 downto 22);
+    physical_address(21 downto 6)  <= stage_7;
+    physical_address(5 downto 0)   <= logical_address(5 downto 0);
 
 end architecture dflt;

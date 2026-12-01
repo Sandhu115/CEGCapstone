@@ -17,11 +17,11 @@ amtd_benes_stub out for permutation_network in benes_addr32.vhd.
   PR-05  NEGATIVE CONTROL: without the remap the model must DISAGREE with the
          DUT. If this test ever "passes" quietly, PR-03/04 prove nothing.
 
-Note on the bit window: Ben's RTL permutes logical_address(23 downto 8).
-golden_model.permute_address() uses addr[21:6] (the Nov 12 64-byte-block
-decision), so these tests call golden_model.permute() on the 16-bit block index
-directly and do the windowing here, at 23:8, to match the RTL as it stands.
-Settling that disagreement is part of the component swap, not of the remap.
+Note on the bit window: 64-byte blocks (team decision, Nov 12) means a 6-bit
+offset, so the block index sits at addr[21:6] and the base is addr[31:22].
+Ben's RTL was still cut at 23:8 (256-byte blocks) and was moved to 21:6 to
+match. These tests call golden_model.permute() on the 16-bit block index
+directly and do the windowing here, so PR-02 is what catches a window slip.
 """
 
 import os
@@ -33,13 +33,13 @@ from cocotb.triggers import Timer
 import golden_model
 from key_remap import ben_key_to_model_key
 
-BLOCK_LSB = 8                       # Ben's RTL: logical_address(23 downto 8)
+BLOCK_LSB = 6                       # Ben's RTL: logical_address(21 downto 6)
 BLOCK_MASK = 0xFFFF << BLOCK_LSB
 PASS_MASK = 0xFFFFFFFF & ~BLOCK_MASK
 
 # Guard pattern in the bits that must NOT move, so a window slip is obvious.
-BASE_GUARD = 0xA5 << 24
-OFFSET_GUARD = 0x5A
+BASE_GUARD = 0x2A5 << 22            # 10-bit base,   bits 31:22
+OFFSET_GUARD = 0x2A                 # 6-bit  offset, bits  5:0
 
 
 def model_physical(addr: int, ben_key: int) -> int:
@@ -73,14 +73,14 @@ async def test_zero_key_is_identity(dut):
 
 @cocotb.test()
 async def test_pass_through_bits(dut):
-    """PR-02: bits 31:24 and 7:0 are untouched whatever the key does."""
+    """PR-02: bits 31:22 and 5:0 are untouched whatever the key does."""
     rng = random.Random(2)
     for _ in range(200):
         addr = rng.getrandbits(32)
         got = await drive(dut, addr, rng.getrandbits(56))
         assert (got & PASS_MASK) == (addr & PASS_MASK), (
             f"pass-through bits moved: in 0x{addr:08X} out 0x{got:08X}")
-    dut._log.info("PR-02 ok: Base[31:24] and Offset[7:0] pass through")
+    dut._log.info("PR-02 ok: Base[31:22] and Offset[5:0] pass through")
 
 
 @cocotb.test()
