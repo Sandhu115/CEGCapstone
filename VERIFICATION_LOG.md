@@ -96,20 +96,51 @@ bits probed.
 
 ---
 
-## 4. The inverse is free — [MODEL]
+## 4. The inverse is free — [HW] (2026-12-01)
 
-The corrected network is palindromic, so running it with the key's seven 8-bit
-stage chunks reversed gives the exact inverse permutation.
+The corrected network is a palindrome: its stage pairing pattern is
+`0 1 2 3 2 1 0`, identical read forwards or backwards. Running a Beneš in
+reverse gives the inverse permutation, and because the pattern is symmetric the
+reversed network is wired the same as the forward one. The only thing left to
+undo is which key byte drives which stage:
 
-- chunk-reversed key equals the true inverse: **3000 of 3000 keys**
-- address round trips, `f_inv(f(x)) == x`: **2000 of 2000**
+```
+stage:  0  1  2  3  4  5  6
+key:    K0 K1 K2 K3 K4 K5 K6
+rev:    K6 K5 K4 K3 K2 K1 K0
+```
 
-Why it matters: churn needs the inverse to map old physical addresses back. If
-this holds on hardware, no separate inverse network has to be built — one
-component removed from the design.
+So the same instance inverts itself when the key's seven 8-bit chunks are fed
+in the opposite order. Verified on the RTL by `tb/test_inverse.py`, 5/5:
 
-Still to do: confirm on the real VHDL in cocotb. The numbers above come from a
-Python model of the network, not from GHDL.
+| Test | Result |
+|---|---|
+| IN-01 fixed addresses round trip | PASS |
+| IN-02 **all 65,536 block indices round trip**, one key | PASS |
+| IN-03 50 random keys x 200 random addresses | PASS |
+| IN-04 reversed key is the **exact inverse permutation**, 25 keys | PASS |
+| IN-05 negative control: the same key twice must NOT undo it | PASS, 0/300 |
+
+IN-04 is the one that carries it. A round trip alone could pass if the network
+were doing something odd that happened to cancel out, so IN-04 reads the
+permutation directly — it sends all 16 one-hot block indices through, which says
+where every bit lands, then checks the reversed key returns each to its origin.
+It also asserts a one-hot input stays one-hot, catching the network not being a
+bit permutation at all.
+
+IN-05 is why the rest means anything: applying the same key twice returned the
+original on **0 of 300** attempts, so the chunk reversal is unambiguously what
+is doing the work.
+
+**Why it matters:** churn needs the inverse to map physical addresses back to
+logical ones. It does not have to be built. One component removed from the
+design, found by testing rather than by design review.
+
+Run it with:
+
+```
+cd vhdl-sim && python3 tb/run_inverse.py
+```
 
 ---
 
@@ -152,29 +183,93 @@ source ~/amtd-tests/.venv/bin/activate
 cd vhdl-sim && python3 tb/run_permutation_remap.py
 ```
 
-### 5.2 Component swap — NEXT [OPEN]
+### 5.2 Component swap — DONE [HW] (2026-12-01)
 
-Replace the stub with the real network. Two lines:
+The stub is out of the design. `benes_addr32.vhd` now instantiates
+`permutation_network`; `REQUEST_PATH_SRC` in `test_runner.py` builds
+`switch.vhd` and `permutation_network.vhd` from the repo root instead.
 
-- `vhdl-sim/rtl/benes_addr32.vhd:36` — `work.amtd_benes_stub` becomes `work.permutation_network`
-- `vhdl-sim/tb/test_runner.py:105` — the `REQUEST_PATH_SRC` build list
+`benes_addr32.vhd` collapsed to a six-line adapter, because Ben's network
+already takes a 32-bit address, windows 21:6 itself and passes Base and Offset
+through. The old `pass_reg` is gone with it.
 
-Two real differences to settle while doing it:
+The remap moved **inside** `golden_model.stage_keys()`. Eight call sites across
+four files used the model, so translating at each one was a bug waiting to
+happen; now every caller just passes a key in the RTL's format.
 
-1. **Timing.** The stub registers its output (1 clock). Ben's network is
-   combinational. `benes_addr32.vhd` has a `pass_reg` compensating for the
-   stub's latency. Brenden already has `test_flag_table_combinational`
-   ("0-cycle read ... for a combinational Beneš network"), so that path is
-   prepared.
-2. **Bit window.** Ben's RTL permutes `logical_address(23 downto 8)` (256-byte
-   blocks). The sim models `Addr[21:6]` (64-byte blocks, team decision
-   2026-11-12). These disagree and the team has to pick one.
+Two consequences, both real:
 
-Only three of Brenden's tests depend on the key mapping and will need the remap
-applied: `test_request_path`, `test_demo_wave`, `test_attack`.
+1. **Timing.** The stub registered its output (1 clock); the real network is
+   combinational. `flag_table`'s `REGISTERED_READ` is therefore `false`, so the
+   Mov flag and the two candidate addresses still reach the mux together. The
+   mismatch is what breaks, not the delay: both at 0 cycles is fine, both at 1
+   is fine, one of each is not.
+2. **The Mov flag now applies immediately.** A flag written on cycle 7's edge
+   used to be visible on cycle 8. It is now visible on cycle 7. This is the
+   safer order: the churn engine sets Mov only once a block's data has been
+   copied, so the old behaviour left a one-cycle window where the CPU was still
+   sent to an address the churn engine may already have erased.
 
-Keep `amtd_benes_stub.vhd` in the repo after the swap — its `INJECT_BUG`
-generic is a mutation tester.
+`amtd_benes_stub.vhd` stays in the repo as a mutation-test target
+(`INJECT_BUG`), just not wired into the design.
+
+### 5.3 Full suite on real hardware — 15/15 [HW] (2026-12-01)
+
+```
+15 passed in 71.13s
+```
+
+Everything, including `test_attack_simulation` and `test_demo_waveform`. Two
+tests needed their expectations corrected, both because they encoded the
+placeholder's 1-cycle latency rather than anything about correctness:
+
+| Test | Was | Now |
+|---|---|---|
+| `test_latency_one_per_cycle` | answer 1 cycle later | answer in the same cycle |
+| `test_demo_waveform` | Mov visible at cycle 8 | Mov visible at cycle 7 |
+
+`results/attack_results.md` and `results/demo_waveform.txt` were regenerated by
+this run, so their numbers now come from the team's RTL rather than a
+placeholder. The attack file states it itself: every address went through the
+VHDL (KeyGen, KeyStorage, Flag Table, Beneš x2, Mux) and matched the golden
+model.
+
+---
+
+### 5.4 Do the tests actually catch bugs? — [HW] (2026-12-01)
+
+Every test in this repo reports PASS. That is worth nothing unless FAIL is
+reachable: a comparison that cannot fail proves nothing however many inputs it
+sweeps. `amtd_benes_stub.vhd` carries an `INJECT_BUG` generic for exactly this,
+and until now nothing in the repo had ever built with it.
+
+`tb/test_mutation.py` builds the stub three times and runs the same
+golden-model comparison against each, inverting its assertion when a fault is
+planted — finding a mismatch becomes the pass condition.
+
+| Build | Fault | Disagreed with the model | Verdict |
+|---|---|---|---|
+| `INJECT_BUG=0` | none | 0 / 2000 (0%) | agrees, as it must |
+| `INJECT_BUG=1` | stage 3 stuck straight | 1808 / 2000 (90%) | **caught** |
+| `INJECT_BUG=2` | output bit 0 stuck at 0 | caught | **caught** |
+
+Bug 1 is the one that matters. A dead stage is invisible from outside: the
+network still permutes, still looks random, still round trips. It is the same
+class of fault as the mis-wired stages found in the original network, so this
+is not an artificial exercise — it asks whether the method would have caught
+the real bug.
+
+**The 90% is the interesting number.** A dead stage only reveals itself when
+the two wires it should have crossed are carrying different bits, so roughly
+one random test case in ten does not expose it. A single hand-picked test would
+have had a 1-in-10 chance of passing against broken hardware. That is the
+argument for exhaustive sweeps, in one figure.
+
+Run it with:
+
+```
+cd vhdl-sim && python3 tb/run_mutation.py
+```
 
 ---
 
@@ -192,7 +287,26 @@ physically adjacent row with probability 1, regardless of key. Address
 scrambling alone does not stop a double-sided attack; the defence rests on
 **churn rate**, re-randomising before enough hammers accumulate.
 
-Stating this is a strength, not a weakness. It shows the threat model is
+### Confirmed in simulation on the real RTL — [HW] (2026-12-01)
+
+From `results/attack_results.md`, regenerated through Ben's network:
+
+| Configuration | Victim flipped |
+|---|---|
+| one-bit neighbours, fixed key #1 | **YES**, at access 15,998 |
+| one-bit neighbours, fixed key #2 | **YES**, at access 15,988 |
+| one-bit neighbours, churn every 10,000 | no |
+
+The attacker never reads the victim and never needs the key — two keys out of
+two fell. Churn is what stopped it. So this is no longer a limitation argued
+from the maths; it is a measured result on the team's hardware, with the
+mitigation measured alongside it.
+
+For the ordinary double-sided attack the same file gives the boundary: with a
+new key at least every 1,900 accesses, no block flips at all. That is roughly
+2 x TRH, because each of the two aggressors gets half the reads.
+
+Stating all of this is a strength, not a weakness. It shows the threat model is
 understood and sets up next semester's work.
 
 ---
@@ -201,17 +315,90 @@ understood and sets up next semester's work.
 
 | Item | Status |
 |---|---|
-| Confirm the free inverse on hardware | [OPEN] — model only so far |
-| Component swap (5.2) | [OPEN] — next task |
-| Exercise `INJECT_BUG` to prove the tests catch bugs | [OPEN] — never built with 1 or 2 anywhere in the repo |
 | Rearrangeability proof (routing algorithm) | [OPEN] — not started |
-| Read-during-churn correctness (Brenden's CM-06) | [OPEN] — mid-churn reads return another block's data |
-| Bit window 23:8 vs 21:6 | [OPEN] — team decision needed |
+| Read-during-churn correctness (CM-06) | [OPEN] — mid-churn reads return another block's data |
 | Flag table has no write strobe | [OPEN] — the churn engine's `flag_we` has nowhere to connect |
+| Component swap (5.2) | DONE 2026-12-01 |
+| Bit window 23:8 vs 21:6 | DONE — 21:6, 64-byte blocks |
+| Confirm the free inverse on hardware | DONE 2026-12-01 — 5/5, section 4 |
+| Exercise `INJECT_BUG` | DONE 2026-12-01 — both faults caught, section 5.4 |
+
+Everything testable without the arbiter and the RAM is now done. What remains
+open is either someone else's component, a decision for the team, or a proof
+rather than a test.
+
+### What blocks a real top level
+
+The arbiter and the RAM are not in the simulation at all. Before they can be,
+the team has to agree on numbers that currently disagree three ways:
+
+| | arbiter | churn engine | request path |
+|---|---|---|---|
+| row address | 8 bits | 16 bits | — |
+| block index | 4 bits | 3 bits | 16 bits (flat) |
+| data width | 512 | 32 | — |
+
+Also outstanding:
+
+- **Shape.** The request path emits one flat 32-bit address; the arbiter wants
+  row and block-within-row as separate ports. Nobody has defined the split.
+- **No request signal.** `request_path` has no `cpu_req` or valid output, which
+  the arbiter needs in order to know a request exists.
+- **No data lane.** Nothing takes the 32-bit word back from RAM and selects a
+  byte using address bits 1:0, and nothing drives byte enables on writes.
+- **`amtd_ram.vhd` is one bit short.** 2^16 rows x 16 words = 2^20 words, so a
+  word address needs 20 bits; the entity declares `ADDR_BITS = 19`.
+- `churn_engine.vhd` still comments `Matches 16-bit Benes window [23:8]`, stale
+  since the window moved to 21:6.
+
+Timing, at least, is settled. The arbiter latches `cpu_row_addr` on the same
+clock edge it sees `cpu_req`, so the combinational request path is exactly what
+it wants and `REGISTERED_READ` should stay `false`.
 
 ---
 
-## 8. Presentation material
+## 8. Evidence collected
+
+What exists, what each item actually proves, and what is still missing.
+
+### Screenshots
+
+| Evidence | What it proves |
+|---|---|
+| Permutation network 5/5, `PR-02 Base[31:22] and Offset[5:0]`, `PR-03 65536 block indices match` | The network is correct at the shipped window, exhaustively |
+| The same run FAILING with the remap bypassed, `DUT 0x... != model 0x...` | The test detects a wrong network. Pairs with the above |
+| GHDL command line listing `switch.vhd` and `permutation_network.vhd` | The simulation builds the real RTL, not the placeholder |
+| Request path 5/6 with the latency failure and its two mismatched addresses | The swap landed; the one failure was a stale latency assumption |
+| Full suite `15 passed`, verbose, all names visible | Everything green on real hardware, attack simulation included |
+| GTKWave: `mov` flips, `physaddress` jumps `0000B240` -> `00032440` | The defence working, visibly, in one frame |
+| Inverse test 5/5, `IN-04 exact inverse permutation`, `IN-05 0/300` | The inverse is free, and the test could have failed |
+| Mutation summary: all three builds as expected | The tests catch planted faults — a PASS means something |
+
+The GTKWave frame carries a second point for free: at its right edge the next
+block's physical address is `0010B240` against the victim's `0000B240`. Two
+logical neighbours, physical addresses one bit apart — the adjacency limitation
+visible in the same picture that shows the defence working.
+
+### Generated files (paste as text, do not screenshot)
+
+| File | Contents |
+|---|---|
+| `vhdl-sim/results/attack_results.md` | The full attack table, regenerated through the real RTL |
+| `vhdl-sim/results/demo_waveform.txt` | The cycle-by-cycle OLD -> NEW table as markdown |
+| `vhdl-sim/sim_build/demo_wave/request_path.ghw` | The waveform itself, for GTKWave |
+
+### Gaps
+
+- **No captured "before" run.** The faults in section 2 were measured on the
+  original network and are recorded here as numbers, but there is no saved
+  terminal output of them failing. The old network is still in git history at
+  `37d5e5d`, so a before/after pair could be regenerated if one is wanted.
+- **The reachability table in section 2.1 is not a graphic yet.** It is the
+  single best slide and currently exists only as text.
+
+---
+
+## 9. Presentation material
 
 Ready-to-use lines, strongest first.
 
@@ -221,15 +408,27 @@ Ready-to-use lines, strongest first.
    slide.
 2. **"Exhaustively verified across all 65,536 inputs."** Section 5.1. Stronger
    than "we tested it", and it is literally true.
-3. **"My tests can fail."** PR-05, a test whose job is to prove the others are
-   not passing for the wrong reason. This is what separates verification from
-   running scripts.
+3. **"My tests can fail, and I proved it."** Section 5.4. Two faults planted in
+   hardware, both caught — and the subtle one slipped past one random test case
+   in ten, which is the argument for sweeping every input rather than picking a
+   few. Plus the negative controls, PR-05 and IN-05, whose whole job is to fail
+   if the others are passing for the wrong reason. This is what separates
+   verification from running scripts.
 4. **"Verification found a design simplification, not just a bug."** Section 4 —
-   the free inverse removes a component. Protect this line if running short.
-5. **"The demo now runs on our real hardware, not a placeholder."** Section 5,
-   once the swap lands.
-6. **"Here is what address scrambling cannot do."** Section 6 — threat-model
-   awareness, and the handoff into next semester.
+   the inverse is free, confirmed on hardware, so a whole component does not
+   need to be built. Protect this line if running short.
+5. **"The demo now runs on our real hardware, not a placeholder."** Section 5.
+   Done — 15/15, attack simulation included. The screenshot of the GHDL command
+   line compiling `permutation_network.vhd` is the proof, and the attack results
+   file states it in its own header.
+6. **"Here is what address scrambling cannot do — and we measured it."**
+   Section 6. Two fixed keys out of two fell to an attacker who never reads the
+   victim and never learns the key; churn stopped it. Threat-model awareness
+   backed by numbers from our own RTL, and the handoff into next semester.
+7. **"Here is exactly what has to be agreed before a top level exists."**
+   Section 7. Three components, three different address widths, no request
+   signal and no data lane. Knowing precisely what is missing is itself a
+   result, and it is the natural lead-in to next semester's plan.
 
 ### Suggested 5-minute structure
 
