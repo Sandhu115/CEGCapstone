@@ -1,27 +1,26 @@
-"""cocotb tests for the REAL permutation network (../../permutation_network.vhd),
-checked against Brenden's golden_model.py through key_remap.py.
+"""cocotb tests for permutation_network.vhd (repo root), checked against
+golden_model.py through key_remap.py.
 
 The point of this file is to prove ONE claim:
 
-    key_remap.ben_key_to_model_key() correctly translates a key in Ben's RTL
-    format into the format golden_model.py expects.
+    key_remap.rtl_key_to_model_key() correctly translates a key in the RTL's
+    bit numbering into the numbering golden_model.py expects.
 
-That was derived on paper and confirmed model-against-model. These tests confirm
-it against the actual hardware under GHDL, which is what makes it safe to swap
-amtd_benes_stub out for permutation_network in benes_addr32.vhd.
+That translation was derived on paper and confirmed model-against-model. These
+tests confirm it against the hardware itself under GHDL, which is what makes it
+safe to drive the simulation from permutation_network.vhd.
 
   PR-01  key = 0 is the identity on the whole 32-bit address
-  PR-02  Base[31:24] and Offset[7:0] pass through untouched, every key
+  PR-02  Base[31:22] and Offset[5:0] pass through untouched, every key
   PR-03  exhaustive: all 65,536 block indices, one fixed key, DUT == model
   PR-04  randomised: 20 random keys x 400 random addresses, DUT == model
   PR-05  NEGATIVE CONTROL: without the remap the model must DISAGREE with the
          DUT. If this test ever "passes" quietly, PR-03/04 prove nothing.
 
-Note on the bit window: 64-byte blocks (team decision, Nov 12) means a 6-bit
-offset, so the block index sits at addr[21:6] and the base is addr[31:22].
-Ben's RTL was still cut at 23:8 (256-byte blocks) and was moved to 21:6 to
-match. These tests call golden_model.permute() on the 16-bit block index
-directly and do the windowing here, so PR-02 is what catches a window slip.
+Bit window: 64-byte blocks means a 6-bit offset, so the block index sits at
+addr[21:6] and the base at addr[31:22]. These tests call golden_model.permute()
+on the 16-bit block index directly and do the windowing here, so PR-02 is what
+catches a window slip.
 """
 
 import os
@@ -31,9 +30,9 @@ import cocotb
 from cocotb.triggers import Timer
 
 import golden_model
-from key_remap import ben_key_to_model_key
+from key_remap import model_key_to_rtl_key
 
-BLOCK_LSB = 6                       # Ben's RTL: logical_address(21 downto 6)
+BLOCK_LSB = 6                       # RTL window: logical_address(21 downto 6)
 BLOCK_MASK = 0xFFFF << BLOCK_LSB
 PASS_MASK = 0xFFFFFFFF & ~BLOCK_MASK
 
@@ -42,10 +41,26 @@ BASE_GUARD = 0x2A5 << 22            # 10-bit base,   bits 31:22
 OFFSET_GUARD = 0x2A                 # 6-bit  offset, bits  5:0
 
 
-def model_physical(addr: int, ben_key: int) -> int:
-    """What the golden model says the DUT should output, for a key in Ben's format."""
+def model_physical(addr: int, rtl_key: int) -> int:
+    """What the golden model says the DUT should output, for a key in the RTL's format.
+
+    golden_model.stage_keys() applies key_remap itself, so the key is handed
+    over untranslated -- translating here as well would remap it twice.
+    """
     block = (addr & BLOCK_MASK) >> BLOCK_LSB
-    out = golden_model.permute(block, ben_key_to_model_key(ben_key))
+    out = golden_model.permute(block, rtl_key)
+    return (addr & PASS_MASK) | (out << BLOCK_LSB)
+
+
+def model_physical_unremapped(addr: int, rtl_key: int) -> int:
+    """What the model WOULD say if the key were never translated.
+
+    Pre-applying the inverse translation cancels the one inside stage_keys, so
+    the model ends up reading the RTL's key bits as though they were already in
+    its own numbering. That is exactly the mistake the remap exists to prevent.
+    """
+    block = (addr & BLOCK_MASK) >> BLOCK_LSB
+    out = golden_model.permute(block, model_key_to_rtl_key(rtl_key))
     return (addr & PASS_MASK) | (out << BLOCK_LSB)
 
 
@@ -135,8 +150,7 @@ async def test_remap_is_necessary(dut):
         key = rng.getrandbits(56)
         addr = pack(rng.getrandbits(16))
         got = await drive(dut, addr, key)
-        block = (addr & BLOCK_MASK) >> BLOCK_LSB
-        raw = (addr & PASS_MASK) | (golden_model.permute(block, key) << BLOCK_LSB)
+        raw = model_physical_unremapped(addr, key)
         if got != raw:
             disagreements += 1
     pct = 100.0 * disagreements / trials

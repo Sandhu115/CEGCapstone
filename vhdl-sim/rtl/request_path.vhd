@@ -1,16 +1,22 @@
 -- =============================================================================
 -- request_path.vhd  --  CPU request path of the AMTD controller (structural)
 -- -----------------------------------------------------------------------------
--- Wires up the top-left of the Nov 25 system diagram:
+-- Wires up the top-left of the system diagram:
 --
 --   ProgramAddress --+--> Flag Table (Program Address) --Mov--+
 --                    +--> Beneš "Old" (OldKey) --AddrOut--> A |
 --                    +--> Beneš "New" (NewKey) --AddrOut--> B +-> Old/New Mux -> PhysAddress
 --
--- Everything arrives 1 cycle after ProgramAddress (registered flag read +
--- registered Beneš outputs), and PhysAddress is what goes to the Arbiter's
--- CPU_Addr. KeyStorage and the Churn Engine sit outside this block: their
--- signals come in as ports so the test can play the churn's role.
+-- The whole path is COMBINATIONAL: permutation_network.vhd has no
+-- registers, so the flag table is read
+-- combinationally to match (REGISTERED_READ => false) and the mux still gets
+-- the Mov flag and both candidate addresses in the same cycle. PhysAddress
+-- therefore settles in the same cycle as ProgramAddress -- it used to take 1
+-- cycle, back when the Beneš was the registered placeholder.
+--
+-- PhysAddress is what goes to the Arbiter's CPU_Addr. KeyStorage and the Churn
+-- Engine sit outside this block: their signals come in as ports so the test can
+-- play the churn's role.
 -- =============================================================================
 library ieee;
 use ieee.std_logic_1164.all;
@@ -40,7 +46,7 @@ architecture structural of request_path is
     signal mov_s              : std_logic;
 begin
     u_flags : entity work.flag_table
-        generic map (BLOCK_BITS => 16, OFFSET_BITS => 6, REGISTERED_READ => true)
+        generic map (BLOCK_BITS => 16, OFFSET_BITS => 6, REGISTERED_READ => false)
         port map (
             clk => clk, Greset => Greset,
             ProgramAddress => ProgramAddress, Mov => mov_s, Buff => Buff,

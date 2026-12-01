@@ -102,7 +102,14 @@ def test_flag_table_combinational():
 
 
 # ---------------------------------------------------------------- integration
-REQUEST_PATH_SRC = ["amtd_benes_stub.vhd", "benes_addr32.vhd", "nbit_mux2.vhd",
+# switch.vhd and permutation_network.vhd live at the repo root, not in rtl/.
+# run() does `RTL / s`, and pathlib returns an absolute path unchanged, so
+# absolute entries reach outside rtl/ as they are.
+# amtd_benes_stub.vhd is deliberately no longer built here -- it stays in the
+# repo as a mutation-test target (INJECT_BUG), not as part of the design.
+REQUEST_PATH_SRC = [ROOT.parent / "switch.vhd",
+                    ROOT.parent / "permutation_network.vhd",
+                    "benes_addr32.vhd", "nbit_mux2.vhd",
                     "flag_table.vhd", "request_path.vhd"]
 
 

@@ -166,7 +166,14 @@ async def test_base_offset_pass_through(dut):
 
 @cocotb.test()
 async def test_latency_one_per_cycle(dut):
-    """RP-06: new address every cycle, each result exactly 1 cycle later."""
+    """RP-06: a new address every cycle, each result in that SAME cycle.
+
+    This used to expect the answer 1 cycle later, which was true of the
+    registered placeholder Beneš. permutation_network.vhd is combinational and
+    the flag table now matches it, so the whole path has no latency: whatever
+    sits on ProgramAddress is reflected in PhysAddress within the same cycle.
+    The throughput being checked is unchanged -- one request per cycle.
+    """
     rng = random.Random(6)
     old_k, new_k = rng.getrandbits(56) | 1, rng.getrandbits(56) | 1
     await start(dut, old_k, new_k)
@@ -175,11 +182,9 @@ async def test_latency_one_per_cycle(dut):
     await mark(dut, [b for b in blocks if b not in moved], mov=0)
     await mark(dut, moved)
     addrs = [addr(b, rng.randrange(64)) for b in blocks]
-    dut.ProgramAddress.value = addrs[0]
     for i, a in enumerate(addrs):
         await RisingEdge(dut.clk)
-        if i + 1 < len(addrs):
-            dut.ProgramAddress.value = addrs[i + 1]     # next request already on the bus
+        dut.ProgramAddress.value = a                    # this cycle's request
         await FallingEdge(dut.clk)                      # check mid-cycle, not just at the edge
         await ReadOnly()
         key = new_k if blocks[i] in moved else old_k

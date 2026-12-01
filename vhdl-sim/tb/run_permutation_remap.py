@@ -1,8 +1,8 @@
 """Standalone runner for test_permutation_remap.py.
 
-Kept separate from test_runner.py on purpose: the real permutation network lives
-at the REPO ROOT, not in vhdl-sim/rtl/, and keeping this out of Brenden's suite
-means iterating here cannot break his 15 passing tests.
+Kept separate from test_runner.py on purpose: permutation_network.vhd lives at
+the REPO ROOT, not in vhdl-sim/rtl/, and keeping this runner out of the main
+suite means iterating on it cannot disturb the other tests.
 
     cd vhdl-sim
     python3 tb/run_permutation_remap.py
@@ -11,7 +11,7 @@ Shorten the exhaustive sweep while iterating:
     AMTD_SWEEP=4096 python3 tb/run_permutation_remap.py
 
 To fold it into `pytest -v` once it passes, add this to tb/test_runner.py --
-pathlib makes `RTL / <absolute path>` return the absolute path, so his existing
+pathlib makes `RTL / <absolute path>` return the absolute path, so the existing
 run() helper reaches outside rtl/ unchanged:
 
     def test_permutation_network_remap():
@@ -29,9 +29,9 @@ from cocotb_tools.runner import get_results, get_runner
 
 TB = Path(__file__).resolve().parent
 ROOT = TB.parent              # vhdl-sim/
-REPO = ROOT.parent            # the team repo root, where the real RTL lives
+REPO = ROOT.parent            # repo root, where permutation_network.vhd lives
 
-# The team's RTL is VHDL-2008, and GHDL needs --std=08 on all three steps
+# The RTL is VHDL-2008, and GHDL needs --std=08 on all three steps
 # (analyse, elaborate, run), not just the build.
 STD = ["--std=08"]
 
