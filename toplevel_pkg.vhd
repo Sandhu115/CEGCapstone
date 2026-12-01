@@ -17,6 +17,22 @@ package toplevel_pkg is
     constant SWITCHES_PER_STAGE  : natural := BLOCK_WIDTH / 2; -- 8
     constant KEY_WIDTH           : natural := BENES_STAGES * SWITCHES_PER_STAGE; -- 56 bits
 
+    --RAM & Arbiter Sizing
+    constant RAM_ADDR_WIDTH      : natural := 12; --Physical RAM Address port width
+    constant BYTE_OFFSET_BITS    : natural := 2;  --2 Bits For 32 Bit (4 Byte) words
+    constant ADDR_LSB            : natural := BYTE_OFFSET_BITS;
+    constant ADDR_MSB            : natural := ADDR_LSB + RAM_ADDR_WIDTH -1;
+
+    constant CHURN_CTRL_WIDTH    : natural := 2;
+    constant CHURN_REQ_BIT       : natural := 0;
+    constant CHURN_WE_BIT        : natural := 1;
+    constant STARVE_LIMIT        : natural := 1024;
+
+    constant MUX_SEL_CPU         : std_logic := '0';
+    constant MUX_SEL_CHURN       : std_logic := '1';
+    
+
+
     -- =========================================================================
     -- Custom Types & Arrays
     -- =========================================================================
@@ -31,6 +47,20 @@ package toplevel_pkg is
         ST_MIGRATE_WRITE,
         ST_UPDATE_KEY,
         ST_ERROR
+    );
+    -- Arbiter active bus owner encoding (routes OutValid to the active master)
+    type arbiter_owner_t is (
+        OWNER_NONE,
+        OWNER_CPU,
+        OWNER_CHURN
+    );
+
+    -- Arbiter 4-state priority FSM states
+    type arbiter_state_t is (
+        ARB_IDLE,
+        ARB_CPU_GRANT,
+        ARB_CHURN_GRANT,
+        ARB_CHECK_PRIORITY
     );
 
     -- =========================================================================
