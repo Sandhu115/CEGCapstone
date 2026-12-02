@@ -103,8 +103,8 @@ begin
     -- Backing Memory Model (32-bit word width, tagged initial contents)
     u_ram : entity work.behavioral_ram
         generic map (
-            ROW_ADDR_W  => 8,
-            BLK_IDX_W   => 4,
+            ROW_ADDR_W  => 16,
+            BLK_IDX_W   => 3,
             DATA_W      => DATA_WIDTH,
             INIT_TAGGED => true
         )
@@ -325,7 +325,7 @@ begin
         wait for 1 ns;
         assert cpu_grant = '0'
             report "T2a FAIL: cpu_grant must be a 1-cycle pulse" severity failure;
-        assert ram_en = '1' and ram_we = '1' and ram_addr = x"004" and ram_wdata = x"DEADBEEF"
+        assert ram_en = '1' and ram_we = '1' and ram_addr = std_logic_vector(to_unsigned(16#004#, RAM_ADDR_WIDTH)) and ram_wdata = x"DEADBEEF"
             report "T2a FAIL: Output register did not latch sliced addr/data/we properly" severity failure;
         cpu_req <= '0';
         cpu_we  <= '0';
@@ -346,7 +346,7 @@ begin
         wait until rising_edge(clk);
         wait for 1 ns;
         cpu_req <= '0';
-        assert ram_en = '1' and ram_we = '0' and ram_addr = x"004"
+        assert ram_en = '1' and ram_we = '0' and ram_addr = std_logic_vector(to_unsigned(16#004#, RAM_ADDR_WIDTH))
             report "T2b FAIL: RAM read command mismatch" severity failure;
 
         wait until rising_edge(clk);
@@ -370,7 +370,7 @@ begin
 
         wait until rising_edge(clk);
         wait for 1 ns;
-        assert churn_grant = '0' and ram_en = '1' and ram_we = '1' and ram_addr = x"005" and ram_wdata = x"CAFEBABE"
+        assert churn_grant = '0' and ram_en = '1' and ram_we = '1' and ram_addr = std_logic_vector(to_unsigned(16#005#, RAM_ADDR_WIDTH)) and ram_wdata = x"CAFEBABE"
             report "T2c FAIL: Churn write output registers mismatch" severity failure;
         churn_controls <= (others => '0');
 
@@ -488,7 +488,7 @@ begin
 
         wait until rising_edge(clk);
         wait for 1 ns;
-        assert ram_en = '1' and ram_addr = x"008" and ram_wdata = x"11112222"
+        assert ram_en = '1' and ram_addr = std_logic_vector(to_unsigned(16#008#, RAM_ADDR_WIDTH)) and ram_wdata = x"11112222"
             report "T5 FAIL: First write (CPU) not latched properly" severity failure;
         cpu_req <= '0';
         cpu_we  <= '0';
@@ -500,7 +500,7 @@ begin
 
         wait until rising_edge(clk);
         wait for 1 ns;
-        assert ram_en = '1' and ram_addr = x"009" and ram_wdata = x"33334444"
+        assert ram_en = '1' and ram_addr = std_logic_vector(to_unsigned(16#009#, RAM_ADDR_WIDTH)) and ram_wdata = x"33334444"
             report "T5 FAIL: Second write (Churn) not latched properly" severity failure;
         churn_controls <= (others => '0');
 
@@ -617,7 +617,7 @@ begin
         wait until rising_edge(clk);
         wait for 1 ns;
         saved_ram_addr := ram_addr;
-        assert saved_ram_addr = x"006"
+        assert saved_ram_addr = std_logic_vector(to_unsigned(16#006#, RAM_ADDR_WIDTH))
             report "T8 FAIL: Initial RAM read address mismatch" severity failure;
         churn_controls <= (others => '0');
         cpu_addr       <= x"00000034";
@@ -853,7 +853,7 @@ begin
                     uniform(seed1, seed2, rand_val);
                     if rand_val < 0.50 then
                         uniform(seed1, seed2, rand_val);
-                        cpu_addr <= std_logic_vector(to_unsigned(integer(floor(rand_val * 16384.0)), ADDR_WIDTH));
+                        cpu_addr <= std_logic_vector(to_unsigned(integer(floor(rand_val * 2097152.0)), ADDR_WIDTH));
                         uniform(seed1, seed2, rand_val);
                         rand_hi := integer(floor(rand_val * 65536.0));
                         uniform(seed1, seed2, rand_val);
@@ -887,7 +887,7 @@ begin
                     uniform(seed1, seed2, rand_val);
                     if rand_val < 0.45 then
                         uniform(seed1, seed2, rand_val);
-                        churn_addr <= std_logic_vector(to_unsigned(integer(floor(rand_val * 16384.0)), ADDR_WIDTH));
+                        churn_addr <= std_logic_vector(to_unsigned(integer(floor(rand_val * 2097152.0)), ADDR_WIDTH));
                         uniform(seed1, seed2, rand_val);
                         rand_hi := integer(floor(rand_val * 65536.0));
                         uniform(seed1, seed2, rand_val);

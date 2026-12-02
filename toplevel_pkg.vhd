@@ -18,7 +18,7 @@ package toplevel_pkg is
     constant KEY_WIDTH           : natural := BENES_STAGES * SWITCHES_PER_STAGE; -- 56 bits
 
     --RAM & Arbiter Sizing
-    constant RAM_ADDR_WIDTH      : natural := 12; --Physical RAM Address port width
+    constant RAM_ADDR_WIDTH      : natural := 19; --Physical RAM Address port width
     constant BYTE_OFFSET_BITS    : natural := 2;  --2 Bits For 32 Bit (4 Byte) words
     constant ADDR_LSB            : natural := BYTE_OFFSET_BITS;
     constant ADDR_MSB            : natural := ADDR_LSB + RAM_ADDR_WIDTH -1;
