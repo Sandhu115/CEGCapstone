@@ -102,7 +102,14 @@ def test_flag_table_combinational():
 
 
 # ---------------------------------------------------------------- integration
-REQUEST_PATH_SRC = ["amtd_benes_stub.vhd", "benes_addr32.vhd", "nbit_mux2.vhd",
+# switch.vhd and permutation_network.vhd live at the repo root, not in rtl/.
+# run() does `RTL / s`, and pathlib returns an absolute path unchanged, so
+# absolute entries reach outside rtl/ as they are.
+# amtd_benes_stub.vhd is deliberately no longer built here -- it stays in the
+# repo as a mutation-test target (INJECT_BUG), not as part of the design.
+REQUEST_PATH_SRC = [ROOT.parent / "switch.vhd",
+                    ROOT.parent / "permutation_network.vhd",
+                    "benes_addr32.vhd", "nbit_mux2.vhd",
                     "flag_table.vhd", "request_path.vhd"]
 
 
@@ -119,6 +126,15 @@ def test_request_path():
 
 # ---------------------------------------------------------------- attack simulation
 ATTACK_SRC = REQUEST_PATH_SRC + ["key_gen.vhd", "key_storage.vhd", "amtd_sim_top.vhd"]
+
+# Same front end, with the RAM behind it, so data can be stored and retrieved.
+MEM_TOP_SRC = REQUEST_PATH_SRC + ["key_gen.vhd", "key_storage.vhd",
+                                  "amtd_ram.vhd", "amtd_mem_top.vhd"]
+
+
+def test_mem_top():
+    """Front end + RAM: a word survives a churn at the same logical address."""
+    check(run("mem_top", MEM_TOP_SRC, "amtd_mem_top", "test_mem_top", waves=True))
 
 
 def test_attack_simulation():

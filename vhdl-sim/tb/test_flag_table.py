@@ -26,7 +26,7 @@ BLOCKS = 1 << 16
 
 
 def addr(block, offset=0, base=0):
-    return (base << 22) | (block << 6) | offset
+    return (base << 21) | (block << 5) | offset
 
 
 async def start(dut):
@@ -101,7 +101,7 @@ async def test_offset_and_base_ignored(dut):
     """FT-04"""
     await start(dut)
     await set_flags(dut, addr(500, offset=13, base=3), 1, 1)
-    for off, base in ((0, 0), (63, 0), (31, 1023), (13, 3)):
+    for off, base in ((0, 0), (31, 0), (17, 2047), (13, 3)):   # offset is 5 bits, base 11
         assert await read_flags(dut, addr(500, off, base)) == (1, 1), f"offset {off} base {base}"
 
 
@@ -118,9 +118,9 @@ async def test_random_scoreboard(dut):
         b = rng.choice(blocks)
         if rng.random() < 0.5:
             model[b] = (rng.getrandbits(1), rng.getrandbits(1))
-            await set_flags(dut, addr(b, rng.randrange(64)), *model[b])
+            await set_flags(dut, addr(b, rng.randrange(32)), *model[b])
         else:
-            assert await read_flags(dut, addr(b, rng.randrange(64))) == model[b], f"block {b}"
+            assert await read_flags(dut, addr(b, rng.randrange(32))) == model[b], f"block {b}"
 
 
 @cocotb.test()

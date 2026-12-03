@@ -34,11 +34,11 @@ BLOCKS = 1 << 16
 
 
 def addr(block, offset=0, base=0):
-    return (base << 22) | (block << 6) | offset
+    return (base << 21) | (block << 5) | offset
 
 
 def block_of(a):
-    return (a >> 6) & 0xFFFF
+    return (a >> 5) & 0xFFFF
 
 
 async def start(dut, old_key=0, new_key=0):
@@ -133,7 +133,7 @@ async def test_mid_churn(dut):
         sample = [L for L in range(BLOCKS) if model.buff[L]] + rng.sample(range(BLOCKS), 400)
         seen = {}
         for L in sample:
-            a = addr(L, rng.randrange(64), rng.randrange(1024))
+            a = addr(L, rng.randrange(32), rng.randrange(1024))
             dut.ProgramAddress.value = a
             await RisingEdge(dut.clk)
             await ReadOnly()
@@ -161,12 +161,19 @@ async def test_base_offset_pass_through(dut):
     for _ in range(200):
         a = rng.getrandbits(32)
         phys = await translate(dut, a)
-        assert phys & 0xFFC0003F == a & 0xFFC0003F, "base/offset bits changed"
+        assert phys & 0xFFE0001F == a & 0xFFE0001F, "base/offset bits changed"
 
 
 @cocotb.test()
 async def test_latency_one_per_cycle(dut):
-    """RP-06: new address every cycle, each result exactly 1 cycle later."""
+    """RP-06: a new address every cycle, each result in that SAME cycle.
+
+    This used to expect the answer 1 cycle later, which was true of the
+    registered placeholder Beneš. permutation_network.vhd is combinational and
+    the flag table now matches it, so the whole path has no latency: whatever
+    sits on ProgramAddress is reflected in PhysAddress within the same cycle.
+    The throughput being checked is unchanged -- one request per cycle.
+    """
     rng = random.Random(6)
     old_k, new_k = rng.getrandbits(56) | 1, rng.getrandbits(56) | 1
     await start(dut, old_k, new_k)
@@ -174,12 +181,10 @@ async def test_latency_one_per_cycle(dut):
     moved = set(blocks[::2])
     await mark(dut, [b for b in blocks if b not in moved], mov=0)
     await mark(dut, moved)
-    addrs = [addr(b, rng.randrange(64)) for b in blocks]
-    dut.ProgramAddress.value = addrs[0]
+    addrs = [addr(b, rng.randrange(32)) for b in blocks]
     for i, a in enumerate(addrs):
         await RisingEdge(dut.clk)
-        if i + 1 < len(addrs):
-            dut.ProgramAddress.value = addrs[i + 1]     # next request already on the bus
+        dut.ProgramAddress.value = a                    # this cycle's request
         await FallingEdge(dut.clk)                      # check mid-cycle, not just at the edge
         await ReadOnly()
         key = new_k if blocks[i] in moved else old_k

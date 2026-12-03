@@ -24,11 +24,11 @@ BLOCK_A, BLOCK_B = 0x1234, 0x1235
 
 
 def addr(block):
-    return block << 6
+    return block << 5
 
 
 def block_of(a):
-    return (a >> 6) & 0xFFFF
+    return (a >> 5) & 0xFFFF
 
 
 @cocotb.test()
@@ -83,9 +83,15 @@ async def test_one_block_moves(dut):
             fh.write("\n".join(lines) + "\n")
 
     by_cycle = {r[0]: r for r in rows}
-    for c in range(1, 8):          # before the flag write takes effect (registered read: 1 cycle)
+    # The flag table is read combinationally now (REGISTERED_READ => false, to
+    # match the real combinational Beneš), so a Mov written on cycle 7's edge is
+    # visible on cycle 7 itself. It used to appear on cycle 8, one read register
+    # later. Taking effect immediately is also the safer order: the churn engine
+    # only sets Mov once the block's data has actually been copied, so a CPU read
+    # in that same cycle should already be sent to the new location.
+    for c in range(1, 7):          # before the flag write
         assert by_cycle[c][3] == 0 and by_cycle[c][4] == old_a, f"cycle {c}: should still use the OLD key"
-    for c in range(8, 15):
+    for c in range(7, 15):
         assert by_cycle[c][3] == 1 and by_cycle[c][4] == new_a, f"cycle {c}: should use the NEW key"
     for c in range(16, 20):
         assert by_cycle[c][3] == 0 and by_cycle[c][4] == old_b, f"cycle {c}: block 0x1235 isn't moved"

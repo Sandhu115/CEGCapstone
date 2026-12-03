@@ -10,7 +10,7 @@
 --
 -- Read side (CPU request path)
 --   ProgramAddress : 32-bit logical byte address from the program. The block
---                    index is ProgramAddress(21 downto 6) (64-byte blocks,
+--                    index is ProgramAddress(20 downto 5) (32-byte blocks,
 --                    16-bit index). Base and offset bits are ignored.
 --   Mov, Buff      : flags of that block.
 --                    REGISTERED_READ = true  -> 1 cycle later (block RAM),
@@ -46,7 +46,7 @@ use ieee.numeric_std.all;
 entity flag_table is
     generic (
         BLOCK_BITS      : positive := 16;
-        OFFSET_BITS     : natural  := 6;
+        OFFSET_BITS     : natural  := 5;
         REGISTERED_READ : boolean  := true
     );
     port (

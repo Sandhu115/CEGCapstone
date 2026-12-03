@@ -1,28 +1,32 @@
 """Golden (reference) model of the AMTD block-index permutation.
 
-DESIGN (team decision, Oct 15 lab, Ben + Satveer):
+DESIGN:
   * Beneš network, BITS version: the switches rearrange the BIT POSITIONS of the
-    16-bit block index. Address = Base[31:22] | Block index[21:6] | Offset[5:0]
-    (64-byte = 512-bit blocks, team decision Nov 12; was Base[31:24] | Block[23:8] |
-    Offset[7:0] for 256-byte blocks). Only the block index is permuted, Base and
-    Offset pass straight through.
+    16-bit block index. Address = Base[31:21] | Block index[20:5] | Offset[4:0]
+    (32-byte = 256-bit blocks, 8 words of 32 bits). Only the block index is
+    permuted; Base and Offset pass straight through. A word address is
+    addr[20:2], 19 bits, which is what the Arbiter presents to the RAM.
   * n = 16 lines -> 2*log2(n) - 1 = 7 stages x 8 switches = 56 control bits.
   * Control bits come straight from the RNG key register: K0..K6, one byte per stage.
   * Switch rule: control bit 1 = CROSS (swap the two bits), 0 = STRAIGHT.
   * Within a stage, the TOP switch (lines B15/B14 in stage 0) uses K_s bit 7,
     the BOTTOM switch (B1/B0) uses K_s bit 0  ("top to bottom").
-  * No extra XOR key. Output registered: 1 clock cycle.
+  * No extra XOR key.
   * An inverse network is also needed (churn).
 
-ASSUMPTIONS (not on the drawing yet -- change here if the team decides otherwise):
-  * Wiring of stages 1..6: stage s swaps bits that are 2^s apart going in, then
-    back out: distances 1, 2, 4, 8, 4, 2, 1 (the standard Beneš layout that
-    continues the team's stage 0, which swaps neighbours).
-  * Key packing: K0 is the most-significant byte of the 56-bit key
-    (key[55:48] = K0 ... key[7:0] = K6), matching the left-to-right drawing.
+CONFIRMED against permutation_network.vhd:
+  * Wiring of stages 1..6: distances 1, 2, 4, 8, 4, 2, 1. Measured on the RTL
+    by single-bit key probing -- the pairing pattern is 0 1 2 3 2 1 0 on both
+    this model and the hardware, so the topology matches exactly.
+  * Key packing: this model packs K0 as the most-significant byte. The RTL does
+    the opposite (stage 0 = key(7:0)) and numbers switches differently inside
+    stages 1..5. That is the ONLY difference, and stage_keys() translates it
+    via key_remap.py, so callers always pass a key in the RTL's format.
 """
 
 from __future__ import annotations
+
+from key_remap import model_key_to_rtl_key, rtl_key_to_model_key
 
 BLOCK_BITS = 16
 
@@ -49,24 +53,33 @@ def stage_distances(n: int = BLOCK_BITS) -> list[int]:
 
 
 def stage_keys(key: int, n: int = BLOCK_BITS) -> list[int]:
-    """Split the packed key into per-stage control words [K0, K1, ...]; K0 = most significant."""
+    """Split the packed key into per-stage control words [K0, K1, ...]; K0 = most significant.
+
+    `key` is in the RTL's numbering (permutation_network.vhd: stage 0 = key(7:0)).
+    key_remap translates it into this model's numbering, which follows the
+    design diagram and packs K0 as the most-significant byte. Same topology
+    either way -- measured 0 1 2 3 2 1 0 on both -- only the key wiring differs.
+    """
+    if n == BLOCK_BITS:
+        key = rtl_key_to_model_key(key)
     w, stages = n // 2, num_stages(n)
     return [(key >> ((stages - 1 - s) * w)) & ((1 << w) - 1) for s in range(stages)]
 
 
 def key_from_stage_keys(ks: list[int], n: int = BLOCK_BITS) -> int:
+    """Inverse of stage_keys: per-stage words -> a key in the RTL's numbering."""
     w = n // 2
     key = 0
     for k in ks:
         key = (key << w) | (k & ((1 << w) - 1))
-    return key
+    return model_key_to_rtl_key(key) if n == BLOCK_BITS else key
 
 
 def switch_index(upper_line: int, d: int) -> int:
     """Which control bit drives the switch whose upper line is `upper_line` in a stage of distance d.
 
     Switches are numbered from the bottom, so the top switch gets the highest bit
-    (stage 0: B15/B14 -> bit 7, ..., B1/B0 -> bit 0), as on the team's drawing.
+    (stage 0: B15/B14 -> bit 7, ..., B1/B0 -> bit 0), as on the design diagram.
     """
     lgd = d.bit_length() - 1
     return ((upper_line >> (lgd + 1)) << lgd) | (upper_line & (d - 1))
@@ -96,12 +109,12 @@ def inverse(block: int, key: int, n: int = BLOCK_BITS) -> int:
     return block
 
 
-# Address split (team decision Nov 12): 64-byte (512-bit) blocks.
-BLOCK_BYTES = 64
-OFFSET_BITS = 6                                    # log2(BLOCK_BYTES): Offset = addr[5:0]
-BLOCK_SHIFT = OFFSET_BITS                          # Block index = addr[21:6]
-BLOCK_MASK = ((1 << BLOCK_BITS) - 1) << BLOCK_SHIFT    # 0x003FFFC0
-PASS_MASK = 0xFFFF_FFFF & ~BLOCK_MASK              # Base[31:22] + Offset[5:0] = 0xFFC0003F
+# Address split: 32-byte (256-bit) blocks, 8 words of 32 bits.
+BLOCK_BYTES = 32
+OFFSET_BITS = 5                                    # log2(BLOCK_BYTES): Offset = addr[4:0]
+BLOCK_SHIFT = OFFSET_BITS                          # Block index = addr[20:5]
+BLOCK_MASK = ((1 << BLOCK_BITS) - 1) << BLOCK_SHIFT    # 0x001FFFE0
+PASS_MASK = 0xFFFF_FFFF & ~BLOCK_MASK              # Base[31:21] + Offset[4:0] = 0xFFE0001F
 
 
 def block_of(addr: int) -> int:
@@ -110,11 +123,11 @@ def block_of(addr: int) -> int:
 
 
 def permute_address(addr: int, key: int) -> int:
-    """Full 32-bit address: Base[31:22] | Block[21:6] | Offset[5:0] -> only the block is permuted."""
+    """Full 32-bit address: Base[31:21] | Block[20:5] | Offset[4:0] -> only the block is permuted."""
     return (addr & PASS_MASK) | (permute(block_of(addr), key) << BLOCK_SHIFT)
 
 
-# Example from the team's drawing (Oct 15): key register K0..K6 and stage-0 input.
+# Worked example from the design diagram: key register K0..K6 and stage-0 input.
 DRAWING_KEY_BYTES = [0b1010_0101, 0b0011_1100, 0b1111_0000, 0b0110_1001,
                      0b0000_1111, 0b1100_0011, 0b0101_1010]
 DRAWING_BLOCK_IN = 0b0100_1010_0011_1111          # B15..B0, top to bottom on the drawing
