@@ -127,6 +127,15 @@ def test_request_path():
 # ---------------------------------------------------------------- attack simulation
 ATTACK_SRC = REQUEST_PATH_SRC + ["key_gen.vhd", "key_storage.vhd", "amtd_sim_top.vhd"]
 
+# Same front end, with the RAM behind it, so data can be stored and retrieved.
+MEM_TOP_SRC = REQUEST_PATH_SRC + ["key_gen.vhd", "key_storage.vhd",
+                                  "amtd_ram.vhd", "amtd_mem_top.vhd"]
+
+
+def test_mem_top():
+    """Front end + RAM: a word survives a churn at the same logical address."""
+    check(run("mem_top", MEM_TOP_SRC, "amtd_mem_top", "test_mem_top", waves=True))
+
 
 def test_attack_simulation():
     """Rowhammer attack (simulated) through the AMTD hardware: no AMTD vs fixed key vs churn."""

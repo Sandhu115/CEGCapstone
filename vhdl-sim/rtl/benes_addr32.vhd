@@ -2,12 +2,15 @@
 -- benes_addr32.vhd  --  32-bit address wrapper around the Beneš network
 -- -----------------------------------------------------------------------------
 -- The system diagram's Beneš boxes take a 32-bit "Addr." and give a 32-bit
--- "Addr. out". Only the block index Addr(21 downto 6) is permuted (64-byte
--- blocks, 16-bit index, 56-bit key); Base Addr(31 downto 22) and Offset
--- Addr(5 downto 0) pass through.
+-- "Addr. out". Only the block index Addr(20 downto 5) is permuted (32-byte
+-- blocks, 16-bit index, 56-bit key); Base Addr(31 downto 21) and Offset
+-- Addr(4 downto 0) pass through.
+--
+-- A 32-byte block is 8 words of 32 bits, so a word address is Addr(20 downto 2)
+-- -- 19 bits, which is what the Arbiter presents to the RAM.
 --
 -- Inside is permutation_network.vhd (repo root), not the testbench
--- placeholder. It already takes a 32-bit address, windows 21:6 itself and
+-- placeholder. It already takes a 32-bit address, windows 20:5 itself and
 -- passes Base and Offset through, so this file is now a thin name/port
 -- adapter and nothing more.
 --

@@ -43,12 +43,12 @@ import random
 import cocotb
 from cocotb.triggers import Timer
 
-BLOCK_LSB = 6                       # RTL window: logical_address(21 downto 6)
+BLOCK_LSB = 5                       # RTL window: logical_address(20 downto 5)
 BLOCK_MASK = 0xFFFF << BLOCK_LSB
 PASS_MASK = 0xFFFFFFFF & ~BLOCK_MASK
 
-BASE_GUARD = 0x2A5 << 22            # 10-bit base,   bits 31:22
-OFFSET_GUARD = 0x2A                 # 6-bit  offset, bits  5:0
+BASE_GUARD = 0x5A5 << 21            # 11-bit base,   bits 31:21
+OFFSET_GUARD = 0x15                 # 5-bit  offset, bits  4:0
 
 
 def reverse_stage_chunks(key: int) -> int:

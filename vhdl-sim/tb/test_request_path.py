@@ -34,11 +34,11 @@ BLOCKS = 1 << 16
 
 
 def addr(block, offset=0, base=0):
-    return (base << 22) | (block << 6) | offset
+    return (base << 21) | (block << 5) | offset
 
 
 def block_of(a):
-    return (a >> 6) & 0xFFFF
+    return (a >> 5) & 0xFFFF
 
 
 async def start(dut, old_key=0, new_key=0):
@@ -133,7 +133,7 @@ async def test_mid_churn(dut):
         sample = [L for L in range(BLOCKS) if model.buff[L]] + rng.sample(range(BLOCKS), 400)
         seen = {}
         for L in sample:
-            a = addr(L, rng.randrange(64), rng.randrange(1024))
+            a = addr(L, rng.randrange(32), rng.randrange(1024))
             dut.ProgramAddress.value = a
             await RisingEdge(dut.clk)
             await ReadOnly()
@@ -161,7 +161,7 @@ async def test_base_offset_pass_through(dut):
     for _ in range(200):
         a = rng.getrandbits(32)
         phys = await translate(dut, a)
-        assert phys & 0xFFC0003F == a & 0xFFC0003F, "base/offset bits changed"
+        assert phys & 0xFFE0001F == a & 0xFFE0001F, "base/offset bits changed"
 
 
 @cocotb.test()
@@ -181,7 +181,7 @@ async def test_latency_one_per_cycle(dut):
     moved = set(blocks[::2])
     await mark(dut, [b for b in blocks if b not in moved], mov=0)
     await mark(dut, moved)
-    addrs = [addr(b, rng.randrange(64)) for b in blocks]
+    addrs = [addr(b, rng.randrange(32)) for b in blocks]
     for i, a in enumerate(addrs):
         await RisingEdge(dut.clk)
         dut.ProgramAddress.value = a                    # this cycle's request

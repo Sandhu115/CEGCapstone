@@ -24,11 +24,11 @@ BLOCK_A, BLOCK_B = 0x1234, 0x1235
 
 
 def addr(block):
-    return block << 6
+    return block << 5
 
 
 def block_of(a):
-    return (a >> 6) & 0xFFFF
+    return (a >> 5) & 0xFFFF
 
 
 @cocotb.test()

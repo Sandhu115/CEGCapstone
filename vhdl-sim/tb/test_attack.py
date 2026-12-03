@@ -59,7 +59,7 @@ TRH = 1_000                       # scaled Rowhammer threshold
 WINDOW = 50_000                   # accesses per refresh window (scaled 64 ms)
 BUDGET = int(os.environ.get("ATTACK_BUDGET", "6000"))   # attacker accesses per run
 VICTIM = 0x1234
-BLOCK_BYTES = 64
+BLOCK_BYTES = 32
 C1_KEY_DELAYS = (1, 1_000, 5_000, 20_000, 50_000)   # cycles before StartChurn -> 5 keys
 C2_PERIODS = (500, 1_000, 1_900, 2_100, 3_000)
 A2_BUDGET = 20_000                            # 16 aggressors need about 16 x TRH reads
@@ -74,11 +74,11 @@ def one_bit_neighbours(victim, accesses):
 
 
 def addr(block):
-    return block << 6                     # byte address of the block's first byte
+    return block << 5                     # byte address of the block's first byte
 
 
 def block_of(a):
-    return (a >> 6) & 0xFFFF
+    return (a >> 5) & 0xFFFF
 
 
 @lru_cache(maxsize=None)

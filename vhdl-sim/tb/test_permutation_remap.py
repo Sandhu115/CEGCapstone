@@ -11,14 +11,14 @@ tests confirm it against the hardware itself under GHDL, which is what makes it
 safe to drive the simulation from permutation_network.vhd.
 
   PR-01  key = 0 is the identity on the whole 32-bit address
-  PR-02  Base[31:22] and Offset[5:0] pass through untouched, every key
+  PR-02  Base[31:21] and Offset[4:0] pass through untouched, every key
   PR-03  exhaustive: all 65,536 block indices, one fixed key, DUT == model
   PR-04  randomised: 20 random keys x 400 random addresses, DUT == model
   PR-05  NEGATIVE CONTROL: without the remap the model must DISAGREE with the
          DUT. If this test ever "passes" quietly, PR-03/04 prove nothing.
 
-Bit window: 64-byte blocks means a 6-bit offset, so the block index sits at
-addr[21:6] and the base at addr[31:22]. These tests call golden_model.permute()
+Bit window: 32-byte blocks means a 5-bit offset, so the block index sits at
+addr[20:5] and the base at addr[31:21]. These tests call golden_model.permute()
 on the 16-bit block index directly and do the windowing here, so PR-02 is what
 catches a window slip.
 """
@@ -32,13 +32,13 @@ from cocotb.triggers import Timer
 import golden_model
 from key_remap import model_key_to_rtl_key
 
-BLOCK_LSB = 6                       # RTL window: logical_address(21 downto 6)
+BLOCK_LSB = 5                       # RTL window: logical_address(20 downto 5)
 BLOCK_MASK = 0xFFFF << BLOCK_LSB
 PASS_MASK = 0xFFFFFFFF & ~BLOCK_MASK
 
 # Guard pattern in the bits that must NOT move, so a window slip is obvious.
-BASE_GUARD = 0x2A5 << 22            # 10-bit base,   bits 31:22
-OFFSET_GUARD = 0x2A                 # 6-bit  offset, bits  5:0
+BASE_GUARD = 0x5A5 << 21            # 11-bit base,   bits 31:21
+OFFSET_GUARD = 0x15                 # 5-bit  offset, bits  4:0
 
 
 def model_physical(addr: int, rtl_key: int) -> int:
@@ -88,14 +88,14 @@ async def test_zero_key_is_identity(dut):
 
 @cocotb.test()
 async def test_pass_through_bits(dut):
-    """PR-02: bits 31:22 and 5:0 are untouched whatever the key does."""
+    """PR-02: bits 31:21 and 4:0 are untouched whatever the key does."""
     rng = random.Random(2)
     for _ in range(200):
         addr = rng.getrandbits(32)
         got = await drive(dut, addr, rng.getrandbits(56))
         assert (got & PASS_MASK) == (addr & PASS_MASK), (
             f"pass-through bits moved: in 0x{addr:08X} out 0x{got:08X}")
-    dut._log.info("PR-02 ok: Base[31:22] and Offset[5:0] pass through")
+    dut._log.info("PR-02 ok: Base[31:21] and Offset[4:0] pass through")
 
 
 @cocotb.test()

@@ -46,7 +46,7 @@ architecture structural of request_path is
     signal mov_s              : std_logic;
 begin
     u_flags : entity work.flag_table
-        generic map (BLOCK_BITS => 16, OFFSET_BITS => 6, REGISTERED_READ => false)
+        generic map (BLOCK_BITS => 16, OFFSET_BITS => 5, REGISTERED_READ => false)
         port map (
             clk => clk, Greset => Greset,
             ProgramAddress => ProgramAddress, Mov => mov_s, Buff => Buff,
