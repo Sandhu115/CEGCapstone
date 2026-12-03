@@ -137,6 +137,29 @@ def test_mem_top():
     check(run("mem_top", MEM_TOP_SRC, "amtd_mem_top", "test_mem_top", waves=True))
 
 
+# The arbiter and its parts live at the repo root. Package first: VHDL needs a
+# declaration analysed before anything that uses it.
+ARBITER_SRC = [ROOT.parent / f for f in
+               ("toplevel_pkg.vhd", "watchdog.vhd", "arbiter_fsm.vhd",
+                "arbiter_bus_mux_controller.vhd", "arbiter_outregister.vhd",
+                "arbiter_demux.vhd", "arbiter_toplevel.vhd")]
+
+
+def test_arbiter():
+    """Arbiter alone: priority, grant handshake, valid gating, anti-starvation."""
+    check(run("arbiter", ARBITER_SRC, "arbiter_toplevel", "test_arbiter", waves=True))
+
+
+# Everything together: address path, the real arbiter, and the RAM.
+ARB_TOP_SRC = ARBITER_SRC + REQUEST_PATH_SRC + ["key_gen.vhd", "key_storage.vhd",
+                                                "amtd_ram.vhd", "amtd_arb_top.vhd"]
+
+
+def test_arb_top():
+    """Address path + arbiter + RAM: data survives a churn, with both masters busy."""
+    check(run("arb_top", ARB_TOP_SRC, "amtd_arb_top", "test_arb_top", waves=True))
+
+
 def test_attack_simulation():
     """Rowhammer attack (simulated) through the AMTD hardware: no AMTD vs fixed key vs churn."""
     results = ROOT / "results" / "attack_results.md"
