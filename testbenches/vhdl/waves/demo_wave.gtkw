@@ -1,0 +1,25 @@
+[*]
+[*] AMTD demo waveform: one block moves from the OLD key to the NEW key
+[*] Open with:  gtkwave sim_build/demo_wave/request_path.ghw testbenches/vhdl/waves/demo_wave.gtkw &   (from the repo root)
+[*]
+[timestart] 0
+[size] 1400 640
+[pos] -1 -1
+*-25.700000 0 -1
+[sst_width] 180
+[signals_width] 300
+[sst_expanded] 1
+[sst_vpaned_height] 160
+@28
+top.request_path.clk
+@22
+top.request_path.programaddress[31:0]
+@28
+top.request_path.setflags
+top.request_path.mov
+@22
+top.request_path.old_addr[31:0]
+top.request_path.new_addr[31:0]
+top.request_path.physaddress[31:0]
+[pattern_trace] 1
+[pattern_trace] 0

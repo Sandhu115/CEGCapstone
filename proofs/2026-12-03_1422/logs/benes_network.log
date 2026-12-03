@@ -1,0 +1,7 @@
+/home/claude/reorg/testbenches/vhdl/team_copies/tb_permutation_network_v2.vhd:104:17:@500ns:(report note): PN-01 pass: bits 31..24 and 7..0 unchanged in 500 random cases (0 wrong)
+/home/claude/reorg/testbenches/vhdl/team_copies/tb_permutation_network_v2.vhd:104:17:@197108ns:(report note): PN-02 pass: 3 keys x 65,536 rows, 0 rows landed on a taken row
+/home/claude/reorg/testbenches/vhdl/team_copies/tb_permutation_network_v2.vhd:104:17:@197132ns:(report note): PN-03 pass: 24 golden-model vectors, 0 wrong
+/home/claude/reorg/testbenches/vhdl/team_copies/tb_permutation_network_v2.vhd:104:17:@262668ns:(report note): PN-04 pass: zero key: 0 of 65,536 rows moved
+/home/claude/reorg/testbenches/vhdl/team_copies/tb_permutation_network_v2.vhd:104:17:@264668ns:(report note): PN-05 pass: P(P(x, key), reversed key) = x in 2,000 random cases (0 wrong)
+/home/claude/reorg/testbenches/vhdl/team_copies/tb_permutation_network_v2.vhd:104:17:@395741ns:(report note): PN-06 pass: 65532 of 65,536 rows go somewhere else under a second key
+/home/claude/reorg/testbenches/vhdl/team_copies/tb_permutation_network_v2.vhd:175:13:@395741ns:(report note): PN PASS: 6 of 6 checks (Ben's permutation_network.vhd + Michael's switch.vhd)

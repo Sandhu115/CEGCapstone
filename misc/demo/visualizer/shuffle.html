@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AMTD shuffle: how the moving-target defence works</title>
+<style>
+  :root {
+    --night: #0e1a24; --ink: #14212b; --panel: #15242f; --line: #2b3b47; --slate: #8a9aa6; --mist: #d9e2e7;
+    --teal: #0e9384; --teal-l: #2bb3a3; --teal-d: #8fd3c8; --amber: #e8912d; --red: #d64545; --white: #ffffff;
+    --b0: #2bb3a3; --b1: #e8912d; --b2: #a98bf0; --b3: #4aa3df;
+  }
+  html, body { margin: 0; height: 100%; background: var(--night); overflow: hidden;
+               font-family: "IBM Plex Sans", "Segoe UI", system-ui, sans-serif; color: var(--white); }
+  #wrap { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #stage { position: relative; width: 1600px; height: 900px; transform-origin: center center; flex: none; }
+  #stage svg { position: absolute; left: 0; top: 0; }
+  .txt { position: absolute; }
+  .mono { font-family: "IBM Plex Mono", "Consolas", ui-monospace, monospace; }
+  #kicker { left: 60px; top: 30px; font-size: 15px; font-weight: 700; letter-spacing: 1.5px; color: var(--teal-d); }
+  #title { left: 60px; top: 54px; font-size: 32px; font-weight: 700; width: 1480px; }
+  #caption { left: 60px; top: 102px; font-size: 18px; line-height: 1.45; color: var(--mist); width: 1480px; }
+  #req { left: 60px; top: 690px; width: 600px; font-size: 17px; line-height: 1.5; color: var(--mist); }
+  #req b { color: var(--white); }
+  .ok { color: var(--teal-d); font-weight: 700; }
+  .bad { color: var(--red); font-weight: 700; }
+  #foot { left: 60px; top: 872px; font-size: 13px; color: var(--slate); }
+  #end { position: absolute; inset: 0; display: none; flex-direction: column; justify-content: center; padding-left: 120px;
+         background: var(--night); }
+  #end h1 { font-size: 58px; margin: 0 0 18px; line-height: 1.15; }
+  #end h1 span { color: var(--teal-d); }
+  #end p { font-size: 22px; color: var(--mist); margin: 6px 0; max-width: 1250px; line-height: 1.45; }
+  #controls { position: fixed; left: 50%; bottom: 14px; transform: translateX(-50%); display: flex; gap: 6px; align-items: center;
+              background: rgba(21, 36, 47, 0.92); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px;
+              font-size: 14px; transition: opacity .4s; z-index: 5; }
+  #controls.hide { opacity: 0; }
+  #controls button { background: var(--ink); color: var(--white); border: 1px solid var(--line); border-radius: 6px;
+                     padding: 6px 10px; font: inherit; cursor: pointer; }
+  #controls button.on { background: var(--teal); border-color: var(--teal); }
+  #controls input[type=range] { width: 260px; accent-color: var(--teal); }
+  #controls select { background: var(--ink); color: var(--white); border: 1px solid var(--line); border-radius: 6px; padding: 5px; font: inherit; }
+  #tlabel { min-width: 92px; text-align: right; color: var(--slate); font-variant-numeric: tabular-nums; }
+</style>
+</head>
+<body>
+<div id="wrap"><div id="stage">
+  <svg id="svg" width="1600" height="900" viewBox="0 0 1600 900"></svg>
+  <div id="kicker" class="txt"></div>
+  <div id="title" class="txt"></div>
+  <div id="caption" class="txt"></div>
+  <div id="req" class="txt"></div>
+  <div id="foot" class="txt">Scaled-down model: 16 rows, a 4-bit row address, a 6-bit key. Our VHDL: 65,536 rows of 32 bytes (8 blocks, one Mov/Buff pair each), a 16-bit row address, a 7-stage Beneš network, a 56-bit key. Threshold (TRH) 1,000 reads, as in our attack simulation.</div>
+  <div id="end">
+    <h1>Hide the target. <span>Keep it moving.</span><br>Never lose the data.</h1>
+    <p>No defence: the victim flipped after 1,000 reads.</p>
+    <p>A secret key: the attacker's rows land away from the victim, but a fixed key only hides it until it is found.</p>
+    <p>Churn: a new key every 900 reads and every block moved while the program keeps running. No row reached the threshold, and every read returned the right data.</p>
+    <p style="color:#8a9aa6;font-size:17px;margin-top:22px">CEG 4912 Group 3 · AMTD Memory Controller · this animation runs the same rules as our attack simulation, scaled down</p>
+  </div>
+</div></div>
+<div id="controls">
+  <button id="play">Pause</button>
+  <button id="restart">Restart</button>
+  <button class="sc" data-s="0">1 No defence</button>
+  <button class="sc" data-s="1">2 Secret key</button>
+  <button class="sc" data-s="2">3 Churn</button>
+  <button class="sc" data-s="3">4 Keep churning</button>
+  <input id="scrub" type="range" min="0" max="1000" value="0">
+  <span id="tlabel">0.0 s</span>
+  <select id="speed"><option value="0.5">0.5×</option><option value="1" selected>1×</option><option value="1.5">1.5×</option><option value="2">2×</option></select>
+</div>
+<script>
+"use strict";
+// ---------------------------------------------------------------------------
+// Model (same rules as vhdl-sim's attack simulation, scaled down):
+//  * row address L has 4 bits; a 4-input Beneš network (3 stages x 2 switches,
+//    6 key bits) moves bit positions: physical row P has bit pi(i) = bit i of L.
+//    A zero key is the identity (no AMTD).
+//  * the attacker reads its two rows (L6, L8) in turn. Each DRAM read of row p
+//    adds 1 disturbance to rows p-1 and p+1. A row holding data flips when its
+//    disturbance reaches TRH = 1,000. Writing a row resets its disturbance.
+//  * churn: KeyGen makes a new key; the engine starts at the lowest physical row
+//    whose block hasn't moved, reads it into a buffer, and follows the cycle:
+//    save the block in the destination row to the second buffer, write the first
+//    buffer there, set Mov. A read uses the new key if Mov = 1, the old key if
+//    Mov = 0, and is served from the buffer if Buff = 1.
+// ---------------------------------------------------------------------------
+const FPS = 30, ROWS = 16, TRH = 1000, VICTIM = 7, AGG = [6, 8];
+const KEY0 = [0,0,0,0,0,0];
+const keyOf = n => [0,1,2,3,4,5].map(j => (n >> j) & 1);
+const K1 = keyOf(6), CHURN_KEYS = [keyOf(41), keyOf(7), keyOf(36), keyOf(57), keyOf(44), keyOf(22), keyOf(28), keyOf(12)];
+
+function route(k) { // input bit position -> output bit position, plus the drawn path
+  const pi = [], paths = [];
+  for (let i = 0; i < 4; i++) {
+    const s = i >> 1, p = i & 1, o = p ^ k[s];          // stage 0, switch s
+    const m = o, mi = s, q = mi ^ k[2 + m];               // middle switch m, input port s
+    const t = q, ti = m, r = ti ^ k[4 + t];               // stage 2 switch t, input port m
+    pi[i] = 2 * t + r;
+    paths.push({ s, p, o, m, mi, q, t, ti, r });
+  }
+  return { pi, paths };
+}
+const phys = (L, k) => { const { pi } = route(k); let P = 0; for (let i = 0; i < 4; i++) P |= ((L >> i) & 1) << pi[i]; return P; };
+const bits = n => [0,1,2,3].map(i => (n >> i) & 1);
+const kstr = k => k.slice().reverse().join("");
+
+// ---------------- simulation -> frames ----------------
+const frames = [], sceneStart = [];
+function S() { // simulation state
+  return { key: KEY0.slice(), oldKey: KEY0.slice(), churn: false, row: new Array(ROWS).fill(null), loc: {},
+           mov: new Array(ROWS).fill(0), buff: new Array(ROWS).fill(0), dist: new Array(ROWS).fill(0),
+           bad: new Array(ROWS).fill(false), flips: 0, acc: 0, churns: 0, buf: [null, null], next: 0, accFrac: 0,
+           sinceChurn: 0 };
+}
+let st = S();
+function place(k) { st.row.fill(null); for (let L = 0; L < ROWS; L++) { const p = phys(L, k); st.row[p] = L; st.loc[L] = p; } }
+function rowOfRead(L) { // where a read of logical block L goes right now
+  if (st.churn) {
+    if (st.buff[L]) return { buf: true };
+    return { p: phys(L, st.mov[L] ? st.key : st.oldKey), key: st.mov[L] ? "new" : "old" };
+  }
+  return { p: phys(L, st.key), key: "cur" };
+}
+function access(n) {
+  for (let a = 0; a < n; a++) {
+    const L = AGG[st.next]; st.next ^= 1; st.acc++; st.sinceChurn++;
+    const r = rowOfRead(L);
+    if (r.buf) continue;                                   // served from the buffer: no DRAM row opened
+    if (st.loc[L] !== r.p) throw new Error("routing mismatch for L" + L);
+    for (const q of [r.p - 1, r.p + 1]) if (q >= 0 && q < ROWS) {
+      st.dist[q]++;
+      const B = st.row[q];
+      if (B !== null && st.dist[q] >= TRH && !st.bad[B]) { st.bad[B] = true; st.flips++; }
+    }
+  }
+}
+function hammer(rate) { st.accFrac += rate / FPS; const n = Math.floor(st.accFrac); st.accFrac -= n; access(n); }
+
+let meta = {};   // text for the current frame
+function snap(extra = {}) {
+  frames.push(Object.assign({
+    key: st.key.slice(), oldKey: st.oldKey.slice(), churn: st.churn, row: st.row.slice(), mov: st.mov.slice(),
+    buff: st.buff.slice(), dist: st.dist.slice(), bad: st.bad.slice(), flips: st.flips, acc: st.acc, churns: st.churns,
+    buf: st.buf.slice(), net: null, move: null, keyFlip: 0, phase: ""
+  }, meta, extra));
+}
+function netAttacker(fr) { const L = AGG[Math.floor(fr / 18) % 2]; return { L, key: st.key.slice(), who: "Attacker reads" }; }
+
+// one churn, as a list of operations that later get spread over frames
+function churnOps(newKey) {
+  const ops = [];
+  const N = L => phys(L, newKey);
+  // simulated on a copy to produce the op list
+  const row = st.row.slice(), moved = new Array(ROWS).fill(0);
+  while (true) {
+    let r0 = -1; for (let r = 0; r < ROWS; r++) if (row[r] !== null && !moved[row[r]]) { r0 = r; break; }
+    if (r0 < 0) break;
+    let cur = row[r0]; ops.push({ op: "read", L: cur, from: r0, to: "b0" }); row[r0] = null;
+    while (true) {
+      const d = N(cur);
+      if (d === r0) { ops.push({ op: "write", L: cur, from: "b0", to: d }); row[d] = cur; moved[cur] = 1; break; }
+      const nx = row[d];
+      ops.push({ op: "read", L: nx, from: d, to: "b1" });
+      ops.push({ op: "write", L: cur, from: "b0", to: d }); row[d] = cur; moved[cur] = 1;
+      ops.push({ op: "shift", L: nx, from: "b1", to: "b0" });
+      cur = nx;
+    }
+  }
+  return ops;
+}
+function applyOp(o) {
+  if (o.op === "read") { st.row[o.from] = null; st.buff[o.L] = 1; st.buf[o.to === "b0" ? 0 : 1] = o.L; st.loc[o.L] = null; }
+  else if (o.op === "write") { st.row[o.to] = o.L; st.buff[o.L] = 0; st.mov[o.L] = 1; st.buf[0] = null; st.loc[o.L] = o.to; st.dist[o.to] = 0; }
+  else if (o.op === "shift") { st.buf[0] = o.L; st.buf[1] = null; }
+}
+function runChurn(newKey, opFrames, keygenFrames, rate, frameHook) {
+  st.oldKey = st.key.slice(); st.churn = true; st.mov.fill(0); st.buff.fill(0); st.churns++; st.sinceChurn = 0;
+  const target = newKey.slice();
+  for (let f = 0; f < keygenFrames; f++) { // KeyGen: show the new key arriving
+    hammer(rate); snap(Object.assign({ keyFlip: (f + 1) / keygenFrames, newKey: target, phase: "KeyGen makes a new key; KeyStorage keeps the old one" }, frameHook(f, null)));
+  }
+  st.key = target;
+  const ops = churnOps(target);
+  ops.forEach((o, idx) => {
+    for (let f = 0; f < opFrames; f++) {
+      hammer(rate);
+      const verb = o.op === "read" ? `read L${o.L} from row ${o.from} into the buffer` : o.op === "write" ? `write L${o.L} to its new row ${o.to}, set Mov` : `L${o.L} becomes the block in hand`;
+      snap(Object.assign({ move: { L: o.L, from: o.from, to: o.to, p: (f + 1) / opFrames }, phase: `Churn ${st.churns}: ${verb}` }, frameHook(f, o)));
+    }
+    applyOp(o);
+  });
+  st.churn = false; st.oldKey = st.key.slice(); st.mov.fill(0);
+  return ops.length;
+}
+
+function build() {
+  // ---------- scene 1: no defence ----------
+  sceneStart.push(frames.length);
+  st = S(); place(KEY0);
+  meta = { scene: 0, kicker: "1 OF 4 · NO DEFENCE", title: "No defence: the attacker's rows sit right next to the victim",
+           caption: "Without AMTD, logical row = physical row. The attacker reads its rows 6 and 8 over and over. Every read disturbs the rows on either side, so the victim's row 7 gets hit by both and flips at 1,000 reads (TRH)." };
+  for (let f = 0; f < 2 * FPS; f++) snap({ net: netAttacker(f) });
+  for (let f = 0; f < 10.5 * FPS; f++) { hammer(105); snap({ net: netAttacker(f) }); }
+  for (let f = 0; f < 2.5 * FPS; f++) snap({ net: netAttacker(f) });
+
+  // ---------- scene 2: a secret key ----------
+  sceneStart.push(frames.length);
+  const before = st.row.slice(); st = S(); place(K1); st.key = K1.slice(); st.oldKey = K1.slice();
+  meta = { scene: 1, kicker: "2 OF 4 · A SECRET KEY", title: "AMTD: every address goes through a keyed Beneš network",
+           caption: "Each switch passes or crosses its two bits, set by one key bit, so the bits of the row number are shuffled. Same program, same reads, but the attacker's rows now land far from the victim: row 14 stays untouched. A fixed key only hides the victim until the attacker finds it, though." };
+  const from = {}; before.forEach((L, r) => { if (L !== null) from[L] = r; });
+  for (let f = 0; f < 3 * FPS; f++) snap({ net: { L: AGG[0], key: K1.slice(), who: "Attacker reads" }, scramble: { from, p: Math.min(1, (f + 1) / (2.4 * FPS)) },
+                                           keyFlip: Math.min(1, (f + 1) / (1.2 * FPS)), newKey: K1.slice(), oldKeyShown: KEY0.slice() });
+  for (let f = 0; f < 11 * FPS; f++) { hammer(130); snap({ net: netAttacker(f) }); }
+  for (let f = 0; f < 2.5 * FPS; f++) snap({ net: netAttacker(f) });
+
+  // ---------- scene 3: churn ----------
+  sceneStart.push(frames.length);
+  st = S(); place(K1); st.key = K1.slice(); st.oldKey = K1.slice();
+  meta = { scene: 2, kicker: "3 OF 4 · CHURN", title: "Churn: a new key, and every block moves to its new row",
+           caption: "After 900 reads KeyGen makes a new key. The churn engine follows cycles: read a block into a buffer, write it to its new row, set its Mov flag. Moved rows are freshly written, so the built-up disturbance is left behind. The program keeps reading the whole time (slowed down here)." };
+  for (let f = 0; f < 6 * FPS; f++) { hammer(150); snap({ net: netAttacker(f) }); }
+  const reads = [3, 12, "buf", 5, 9, 0, 14, "buf", 2, 11];
+  let ri = 0, cur = null, curUntil = -1;
+  const hook = (f, o) => {
+    const n = frames.length;
+    if (n >= curUntil) { // pick the next program read
+      let L = reads[ri++ % reads.length];
+      if (L === "buf") L = st.buf[0] !== null ? st.buf[0] : 4;
+      cur = { L }; curUntil = n + Math.round(1.6 * FPS);
+    }
+    const L = cur.L, r = rowOfRead(L);             // routed again every frame: the block may move mid-read
+    const ok = r.buf ? true : st.loc[L] === r.p;
+    const html = r.buf
+      ? `<b>Program reads L${L}</b> · Buff = 1 → served from the churn buffer <span class="ok">✓ right data</span>`
+      : `<b>Program reads L${L}</b> · Mov = ${st.mov[L]} → ${r.key} key → row ${r.p} ${ok ? '<span class="ok">✓ right data</span>' : '<span class="bad">✗ wrong data</span>'}`;
+    return { req: html, net: r.buf ? { L, key: st.oldKey.slice(), who: "Program reads", buffered: true } : { L, key: (r.key === "new" ? st.key : st.oldKey).slice(), who: "Program reads", which: r.key } };
+  };
+  runChurn(CHURN_KEYS[0], Math.round(0.42 * FPS), Math.round(1.4 * FPS), 45, hook);
+  for (let f = 0; f < 3 * FPS; f++) { hammer(150); snap({ net: netAttacker(f) }); }
+
+  // ---------- scene 4: keep churning ----------
+  sceneStart.push(frames.length);
+  meta = { scene: 3, kicker: "4 OF 4 · KEEP CHURNING", title: "Keep churning: no row ever reaches the threshold",
+           caption: "A new key every 900 reads, before any row can reach 1,000. The attacker never learns which rows are neighbours, and every read still returns the right data. Sped up here." };
+  let ki = 1;
+  const end4 = frames.length + 15 * FPS;
+  while (frames.length < end4) {
+    if (st.sinceChurn >= 900) runChurn(CHURN_KEYS[ki++ % CHURN_KEYS.length], 1, 6, 300, () => ({ net: { L: AGG[0], key: st.key.slice(), who: "Attacker reads" } }));
+    else { hammer(300); snap({ net: netAttacker(frames.length) }); }
+  }
+  // ---------- end card ----------
+  sceneStart.push(frames.length);
+  meta = { scene: 4, end: true, kicker: "", title: "", caption: "" };
+  for (let f = 0; f < 7 * FPS; f++) snap();
+}
+build();
+const TOTAL = frames.length / FPS;
+window.__check = () => { // used by the test script
+  const s1 = frames[sceneStart[1] - 1], s4 = frames[sceneStart[4] - 1];
+  const maxDist = Math.max(...frames.slice(sceneStart[2]).filter(f => !f.end).map(f => Math.max(...f.dist)));
+  return { seconds: TOTAL, scene1VictimFlipped: s1.bad[VICTIM], scene1Acc: s1.acc, scene2Flips: frames[sceneStart[2] - 1].flips,
+           churnFlips: s4.flips, churns: s4.churns, acc4: s4.acc, maxDistWithChurn: maxDist };
+};
+
+// ---------------- drawing ----------------
+const svg = document.getElementById("svg");
+const NS = "http://www.w3.org/2000/svg";
+const BC = ["var(--b0)", "var(--b1)", "var(--b2)", "var(--b3)"];
+const WY = [300, 380, 470, 550];                       // wire y for bit positions 0..3
+const X = { in: 110, s0: 200, m: 330, s2: 460, sw: 64, out: 590 };
+const ROWY = r => 196 + r * 38, BLX = 812, BLW = 182, BARX = 1012, BARW = 270;
+const BUFY = [300, 380], BUFX = 1360;
+function el(tag, attrs, text) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; }
+function blockLabel(L) { return L === VICTIM ? `L${L} · victim` : AGG.includes(L) ? `L${L} · attacker` : `L${L}`; }
+function blockColors(L, bad) {
+  if (bad) return { fill: "var(--red)", stroke: "var(--red)", text: "#fff" };
+  if (L === VICTIM) return { fill: "#0f3b3a", stroke: "var(--teal-l)", text: "#fff" };
+  if (AGG.includes(L)) return { fill: "#4a3317", stroke: "var(--amber)", text: "#fff" };
+  return { fill: "#1d2f3b", stroke: "#2f4555", text: "#b9c7d0" };
+}
+function drawBlock(g, L, x, y, fr, opts = {}) {
+  const c = blockColors(L, fr.bad[L]);
+  g.appendChild(el("rect", { x, y, width: BLW, height: 30, rx: 5, fill: c.fill, stroke: c.stroke, "stroke-width": opts.hl ? 3 : 1.5 }));
+  g.appendChild(el("text", { x: x + 12, y: y + 21, "font-size": 16, fill: c.text, "font-weight": L === VICTIM || AGG.includes(L) ? 700 : 400 },
+    fr.bad[L] ? `L${L} · bit flipped` : blockLabel(L)));
+  if (fr.churn || fr.mov.some(v => v)) {
+    const on = fr.mov[L];
+    g.appendChild(el("circle", { cx: x + BLW - 16, cy: y + 15, r: 6, fill: on ? "var(--teal-l)" : "none", stroke: on ? "var(--teal-l)" : "#5b6b78", "stroke-width": 1.5 }));
+  }
+}
+function posOf(where) { return where === "b0" ? [BUFX, BUFY[0]] : where === "b1" ? [BUFX, BUFY[1]] : [BLX, ROWY(where)]; }
+function ease(p) { return p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2; }
+
+function drawNetwork(g, fr) {
+  const net = fr.net; if (!net) return;
+  const k = net.key; const { paths, pi } = route(k);
+  g.appendChild(el("text", { x: 60, y: 200, "font-size": 15, "font-weight": 700, fill: "var(--teal-d)", "letter-spacing": 1 }, "ADDRESS PATH · BENEŠ NETWORK"));
+  const L = net.L, P = phys(L, k), lb = bits(L), pb = bits(P);
+  g.appendChild(el("text", { x: 60, y: 238, "font-size": 18, fill: "#d9e2e7" }, `${net.who} L${L}`));
+  g.appendChild(el("text", { x: 470, y: 238, "font-size": 18, fill: "#d9e2e7" }, net.buffered ? "in the buffer" : `→ physical row ${P}`));
+  // switches
+  const sw = [[X.s0, 0, 0], [X.s0, 1, 1], [X.m, 0, 2], [X.m, 1, 3], [X.s2, 0, 4], [X.s2, 1, 5]];
+  const changing = fr.keyFlip > 0 && fr.keyFlip < 1 && fr.newKey;
+  sw.forEach(([x, band, ki]) => {
+    const y0 = WY[2 * band] - 22, y1 = WY[2 * band + 1] + 22;
+    const flip = changing && fr.newKey[ki] !== (fr.oldKeyShown || fr.oldKey || k)[ki];
+    g.appendChild(el("rect", { x, y: y0, width: X.sw, height: y1 - y0, rx: 7, fill: "#1b2c38", stroke: flip ? "var(--amber)" : "#3a4d5b", "stroke-width": flip ? 3 : 1.5 }));
+    g.appendChild(el("text", { x: x + X.sw / 2, y: y1 + 24, "font-size": 14, fill: "#8a9aa6", "text-anchor": "middle" }, `k${ki}`));
+    g.appendChild(el("text", { x: x + X.sw / 2, y: y1 + 46, "font-size": 20, "font-weight": 700, fill: k[ki] ? "var(--amber)" : "#b9c7d0", "text-anchor": "middle", class: "mono" }, String(k[ki])));
+  });
+  // wires: one colour per input bit
+  const segs = [];
+  paths.forEach((pth, i) => {
+    const yIn = WY[i], yS0o = WY[2 * pth.s + pth.o], yMi = WY[2 * pth.m + pth.mi], yMo = WY[2 * pth.m + pth.q], yTi = WY[2 * pth.t + pth.ti], yTo = WY[2 * pth.t + pth.r];
+    segs.push([i, [[X.in + 40, yIn], [X.s0, yIn], [X.s0 + X.sw, yS0o], [X.m, yMi], [X.m + X.sw, yMo], [X.s2, yTi], [X.s2 + X.sw, yTo], [X.out, yTo]]]);
+  });
+  segs.forEach(([i, pts]) => {
+    g.appendChild(el("polyline", { points: pts.map(p => p.join(",")).join(" "), fill: "none", stroke: BC[i], "stroke-width": 4, "stroke-linejoin": "round", opacity: net.buffered ? 0.35 : 0.95 }));
+  });
+  // bit boxes
+  for (let i = 0; i < 4; i++) {
+    g.appendChild(el("text", { x: X.in - 18, y: WY[i] + 6, "font-size": 14, fill: "#8a9aa6", "text-anchor": "end" }, `b${i}`));
+    g.appendChild(el("rect", { x: X.in, y: WY[i] - 18, width: 36, height: 36, rx: 5, fill: "#0e1a24", stroke: BC[i], "stroke-width": 2.5 }));
+    g.appendChild(el("text", { x: X.in + 18, y: WY[i] + 7, "font-size": 20, "font-weight": 700, fill: "#fff", "text-anchor": "middle", class: "mono" }, String(lb[i])));
+    const src = pi.indexOf(i);
+    g.appendChild(el("rect", { x: X.out, y: WY[i] - 18, width: 36, height: 36, rx: 5, fill: "#0e1a24", stroke: BC[src], "stroke-width": 2.5 }));
+    g.appendChild(el("text", { x: X.out + 18, y: WY[i] + 7, "font-size": 20, "font-weight": 700, fill: "#fff", "text-anchor": "middle", class: "mono" }, String(pb[i])));
+    g.appendChild(el("text", { x: X.out + 46, y: WY[i] + 6, "font-size": 14, fill: "#8a9aa6" }, `b${i}`));
+  }
+  g.appendChild(el("text", { x: X.in + 18, y: 270, "font-size": 13, fill: "#8a9aa6", "text-anchor": "middle" }, `L = ${L}`));
+  g.appendChild(el("text", { x: X.out + 18, y: 270, "font-size": 13, fill: "#8a9aa6", "text-anchor": "middle" }, `P = ${P}`));
+  // key line
+  let ktxt;
+  if (fr.churn || (fr.keyFlip > 0 && fr.keyFlip < 1)) ktxt = `old key ${kstr(fr.oldKeyShown || fr.oldKey)}  ·  new key ${kstr(fr.newKey || fr.key)}` + (net.which ? `   (this read: ${net.which})` : "");
+  else ktxt = k.every(b => !b) ? "key 000000: zero key = no scrambling" : `key ${kstr(k)} (secret)`;
+  g.appendChild(el("text", { x: 60, y: 660, "font-size": 17, fill: "#d9e2e7", class: "mono" }, ktxt));
+}
+
+function drawMemory(g, fr) {
+  g.appendChild(el("text", { x: 720, y: 200 - 26, "font-size": 15, "font-weight": 700, fill: "var(--teal-d)", "letter-spacing": 1 }, "DRAM BANK · 16 PHYSICAL ROWS"));
+  g.appendChild(el("text", { x: BARX, y: 200 - 26, "font-size": 14, fill: "#8a9aa6" }, "disturbance since last write"));
+  g.appendChild(el("text", { x: BARX + BARW, y: 200 - 26, "font-size": 14, fill: "#8a9aa6", "text-anchor": "end" }, "flip at 1,000"));
+  const moving = fr.move ? fr.move.L : null;
+  for (let r = 0; r < ROWS; r++) {
+    const y = ROWY(r);
+    g.appendChild(el("text", { x: 790, y: y + 21, "font-size": 15, fill: "#8a9aa6", "text-anchor": "end", class: "mono" }, `row ${String(r).padStart(2, " ")}`));
+    g.appendChild(el("rect", { x: BLX, y, width: BLW, height: 30, rx: 5, fill: "none", stroke: "#22333f", "stroke-dasharray": "4 4" }));
+    const d = Math.min(1, fr.dist[r] / TRH);
+    g.appendChild(el("rect", { x: BARX, y: y + 8, width: BARW, height: 14, rx: 3, fill: "#1b2a35" }));
+    const col = d >= 1 ? "var(--red)" : d > 0.75 ? "var(--amber)" : "#5d7a8c";
+    if (d > 0) g.appendChild(el("rect", { x: BARX, y: y + 8, width: Math.max(2, BARW * d), height: 14, rx: 3, fill: col }));
+    if (fr.dist[r] > 0) g.appendChild(el("text", { x: BARX + BARW + 10, y: y + 21, "font-size": 14, fill: d >= 1 ? "var(--red)" : "#b9c7d0", class: "mono" }, String(fr.dist[r])));
+  }
+  g.appendChild(el("line", { x1: BARX + BARW, y1: ROWY(0) - 4, x2: BARX + BARW, y2: ROWY(15) + 34, stroke: "var(--red)", "stroke-dasharray": "3 4", "stroke-width": 1.5 }));
+  // blocks at rest
+  if (fr.scramble) {
+    const p = ease(fr.scramble.p);
+    for (let L = 0; L < ROWS; L++) {
+      const r0 = fr.scramble.from[L], r1 = fr.row.indexOf(L);
+      const y = ROWY(r0) + (ROWY(r1) - ROWY(r0)) * p;
+      drawBlock(g, L, BLX, y, fr);
+    }
+  } else {
+    fr.row.forEach((L, r) => { if (L !== null && L !== moving) drawBlock(g, L, BLX, ROWY(r), fr, { hl: false }); });
+  }
+  // buffers
+  if (fr.churn || fr.buf.some(b => b !== null)) {
+    g.appendChild(el("text", { x: BUFX, y: BUFY[0] - 22, "font-size": 15, "font-weight": 700, fill: "var(--teal-d)", "letter-spacing": 1 }, "CHURN BUFFERS"));
+    BUFY.forEach((y, i) => g.appendChild(el("rect", { x: BUFX, y, width: BLW, height: 30, rx: 5, fill: "none", stroke: "#3a4d5b", "stroke-dasharray": "4 4" })));
+    fr.buf.forEach((L, i) => { if (L !== null && L !== moving) { const gg = el("g", {}); drawBlock(gg, L, BUFX, BUFY[i], fr); g.appendChild(gg); } });
+    g.appendChild(el("text", { x: BUFX, y: BUFY[1] + 64, "font-size": 14, fill: "#8a9aa6" }, "Mov dot: filled = moved"));
+  }
+  if (fr.move) {
+    const [x0, y0] = posOf(fr.move.from), [x1, y1] = posOf(fr.move.to), p = ease(fr.move.p);
+    if (typeof fr.move.from === "number") { // a read copies: the row keeps its data until it is overwritten
+      const gh = el("g", { opacity: 0.35 }); drawBlock(gh, fr.move.L, x0, y0, fr); g.appendChild(gh);
+    }
+    drawBlock(g, fr.move.L, x0 + (x1 - x0) * p, y0 + (y1 - y0) * p, fr, { hl: true });
+  }
+}
+function drawStats(g, fr) {
+  const victimOK = !fr.bad[VICTIM];
+  const items = [
+    ["Attacker reads", fr.acc.toLocaleString("en-US"), "#fff"],
+    ["Key changes", String(fr.churns), "#fff"],
+    ["Rows flipped", String(fr.flips), fr.flips ? "var(--red)" : "var(--teal-d)"],
+    ["Victim data", victimOK ? "Intact" : "Corrupted", victimOK ? "var(--teal-d)" : "var(--red)"],
+  ];
+  items.forEach(([lab, val, col], i) => {
+    const x = 720 + i * 205;
+    g.appendChild(el("text", { x, y: 822, "font-size": 14, fill: "#8a9aa6" }, lab));
+    g.appendChild(el("text", { x, y: 852, "font-size": 26, "font-weight": 700, fill: col, class: "mono" }, val));
+  });
+  if (fr.phase) g.appendChild(el("text", { x: 60, y: 760, "font-size": 16, fill: "var(--amber)" }, fr.phase));
+}
+function render(t) {
+  const i = Math.max(0, Math.min(frames.length - 1, Math.floor(t * FPS)));
+  const fr = frames[i];
+  document.getElementById("end").style.display = fr.end ? "flex" : "none";
+  document.getElementById("kicker").textContent = fr.kicker || "";
+  document.getElementById("title").textContent = fr.title || "";
+  document.getElementById("caption").textContent = fr.caption || "";
+  document.getElementById("req").innerHTML = fr.req || "";
+  while (svg.firstChild) svg.removeChild(svg.firstChild);
+  if (fr.end) return;
+  const g = el("g", {}); svg.appendChild(g);
+  g.appendChild(el("line", { x1: 680, y1: 165, x2: 680, y2: 870, stroke: "#22333f" }));
+  drawNetwork(g, fr); drawMemory(g, fr); drawStats(g, fr);
+  document.querySelectorAll(".sc").forEach(b => b.classList.toggle("on", +b.dataset.s === fr.scene));
+}
+
+// ---------------- playback ----------------
+let t = 0, playing = true, last = null, speed = 1;
+const scrub = document.getElementById("scrub"), tlabel = document.getElementById("tlabel");
+const params = new URLSearchParams(location.search);
+window.renderAt = s => { t = s; render(t); };
+window.TOTAL = TOTAL; window.sceneStart = sceneStart.map(f => f / FPS);
+function tick(now) {
+  if (last !== null && playing) { t += (now - last) / 1000 * speed; if (t >= TOTAL) t = 0; }
+  last = now; render(t);
+  scrub.value = Math.round(t / TOTAL * 1000); tlabel.textContent = t.toFixed(1) + " s";
+  requestAnimationFrame(tick);
+}
+function fit() { const s = Math.min(innerWidth / 1600, innerHeight / 900); document.getElementById("stage").style.transform = `scale(${s})`; }
+addEventListener("resize", fit); fit();
+document.getElementById("play").onclick = () => { playing = !playing; document.getElementById("play").textContent = playing ? "Pause" : "Play"; };
+document.getElementById("restart").onclick = () => { t = 0; };
+document.querySelectorAll(".sc").forEach(b => b.onclick = () => { t = sceneStart[+b.dataset.s] / FPS; });
+scrub.oninput = () => { t = scrub.value / 1000 * TOTAL; };
+document.getElementById("speed").onchange = e => { speed = +e.target.value; };
+addEventListener("keydown", e => {
+  if (e.key === " ") { e.preventDefault(); document.getElementById("play").click(); }
+  else if (e.key >= "1" && e.key <= "4") t = sceneStart[+e.key - 1] / FPS;
+  else if (e.key === "ArrowRight") t = Math.min(TOTAL - 0.01, t + 3);
+  else if (e.key === "ArrowLeft") t = Math.max(0, t - 3);
+  else if (e.key === "f" || e.key === "F") (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen());
+});
+let idle; const ctl = document.getElementById("controls");
+addEventListener("mousemove", () => { ctl.classList.remove("hide"); clearTimeout(idle); idle = setTimeout(() => ctl.classList.add("hide"), 2500); });
+idle = setTimeout(() => ctl.classList.add("hide"), 3500);
+if (params.has("record")) { ctl.style.display = "none"; playing = false; render(0); }
+else requestAnimationFrame(tick);
+</script>
+</body>
+</html>

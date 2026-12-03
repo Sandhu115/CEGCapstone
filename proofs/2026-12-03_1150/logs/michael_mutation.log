@@ -1,0 +1,91 @@
+======================================================================
+
+### INJECT_BUG = 0: correct build -- the model must AGREE
+
+loading VPI module '/home/claude/simvenv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_ghdl.so'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/usr/local/lib/libpython3.13.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/home/claude/simvenv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.13.8 interpreter at /home/claude/simvenv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+VPI module loaded!
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796316965
+     0.00ns WARNING  gpi                                vpi_iterate returned NULL for type vpiInstance for object NULL
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /home/claude/simvenv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on GHDL version 4.1.0 (Ubuntu 4.1.0+dfsg-0ubuntu2.1) [Dunoon edition]
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_mutation.test_model_catches_injected_bug (1/1)
+                                                            MU-01: compare the stub against the model and judge by what was injected.
+ 40030.00ns INFO     cocotb.amtd_benes_stub             MU-01 INJECT_BUG=0: 0/2000 (0%) disagree with the golden model
+ 40030.00ns INFO     cocotb.amtd_benes_stub                      verdict: correct build agrees. As expected.
+ 40030.00ns INFO     cocotb.regression                  test_mutation.test_model_catches_injected_bug passed
+ 40030.00ns INFO     cocotb.regression                  *******************************************************************************************************
+                                                        ** TEST                                           STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        *******************************************************************************************************
+                                                        ** test_mutation.test_model_catches_injected_bug   PASS       40030.00           0.14     276525.74  **
+                                                        *******************************************************************************************************
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0                               40030.00           0.15     275612.51  **
+                                                        *******************************************************************************************************
+
+### INJECT_BUG = 1: stage 3 stuck straight -- the model must CATCH it
+
+loading VPI module '/home/claude/simvenv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_ghdl.so'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/usr/local/lib/libpython3.13.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/home/claude/simvenv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.13.8 interpreter at /home/claude/simvenv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+VPI module loaded!
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796316965
+     0.00ns WARNING  gpi                                vpi_iterate returned NULL for type vpiInstance for object NULL
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /home/claude/simvenv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on GHDL version 4.1.0 (Ubuntu 4.1.0+dfsg-0ubuntu2.1) [Dunoon edition]
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_mutation.test_model_catches_injected_bug (1/1)
+                                                            MU-01: compare the stub against the model and judge by what was injected.
+ 40030.00ns INFO     cocotb.amtd_benes_stub             MU-01 INJECT_BUG=1: 1808/2000 (90%) disagree with the golden model
+ 40030.00ns INFO     cocotb.amtd_benes_stub                      first: block 0x8914 key 0x979088D782F181 -> DUT 0x1A81, model 0x02E1
+ 40030.00ns INFO     cocotb.amtd_benes_stub                      verdict: planted bug DETECTED. The test has teeth.
+ 40030.00ns INFO     cocotb.regression                  test_mutation.test_model_catches_injected_bug passed
+ 40030.00ns INFO     cocotb.regression                  *******************************************************************************************************
+                                                        ** TEST                                           STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        *******************************************************************************************************
+                                                        ** test_mutation.test_model_catches_injected_bug   PASS       40030.00           0.13     312073.40  **
+                                                        *******************************************************************************************************
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0                               40030.00           0.13     311228.62  **
+                                                        *******************************************************************************************************
+
+### INJECT_BUG = 2: output bit 0 stuck at 0 -- the model must CATCH it
+
+loading VPI module '/home/claude/simvenv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_ghdl.so'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/usr/local/lib/libpython3.13.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/home/claude/simvenv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.13.8 interpreter at /home/claude/simvenv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+VPI module loaded!
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796316966
+     0.00ns WARNING  gpi                                vpi_iterate returned NULL for type vpiInstance for object NULL
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /home/claude/simvenv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on GHDL version 4.1.0 (Ubuntu 4.1.0+dfsg-0ubuntu2.1) [Dunoon edition]
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_mutation.test_model_catches_injected_bug (1/1)
+                                                            MU-01: compare the stub against the model and judge by what was injected.
+ 40030.00ns INFO     cocotb.amtd_benes_stub             MU-01 INJECT_BUG=2: 1005/2000 (50%) disagree with the golden model
+ 40030.00ns INFO     cocotb.amtd_benes_stub                      first: block 0xF737 key 0x7A1DB2DD0C34F4 -> DUT 0xD7BC, model 0xD7BD
+ 40030.00ns INFO     cocotb.amtd_benes_stub                      verdict: planted bug DETECTED. The test has teeth.
+ 40030.00ns INFO     cocotb.regression                  test_mutation.test_model_catches_injected_bug passed
+ 40030.00ns INFO     cocotb.regression                  *******************************************************************************************************
+                                                        ** TEST                                           STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        *******************************************************************************************************
+                                                        ** test_mutation.test_model_catches_injected_bug   PASS       40030.00           0.13     315721.28  **
+                                                        *******************************************************************************************************
+                                                        ** TESTS=1 PASS=1 FAIL=0 SKIP=0                               40030.00           0.13     314823.18  **
+                                                        *******************************************************************************************************
+
+======================================================================
+MUTATION TEST SUMMARY
+  INJECT_BUG=0  as expected       correct build -- the model must AGREE
+  INJECT_BUG=1  as expected       stage 3 stuck straight -- the model must CATCH it
+  INJECT_BUG=2  as expected       output bit 0 stuck at 0 -- the model must CATCH it
+======================================================================
+
+The comparison agrees with the correct build and catches both planted faults.
+A PASS from these tests means something.

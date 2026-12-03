@@ -1,0 +1,45 @@
+[*]
+[*] Whole AMTD system: program accesses and Churn Engine sharing the Arbiter during a churn
+[*]
+[timestart] __START__
+[size] 1600 900
+[pos] -1 -1
+*-26.000000 __START__ -1
+[sst_width] 160
+[signals_width] 330
+[sst_expanded] 1
+[sst_vpaned_height] 200
+@28
+top.tb_amtd_system.clk
+top.tb_amtd_system.start_churn
+top.tb_amtd_system.churn_active
+@22
+top.tb_amtd_system.old_key[55:0]
+top.tb_amtd_system.new_key[55:0]
+@28
+top.tb_amtd_system.cpu_start
+top.tb_amtd_system.cpu_we
+@22
+top.tb_amtd_system.cpu_row[15:0]
+@28
+top.tb_amtd_system.cpu_blk
+@22
+top.tb_amtd_system.cpu_wdata[31:0]
+top.tb_amtd_system.cpu_phys_row[15:0]
+@28
+top.tb_amtd_system.cpu_waiting
+top.tb_amtd_system.cpu_grant
+top.tb_amtd_system.cpu_done
+@22
+top.tb_amtd_system.cpu_rdata[31:0]
+@28
+top.tb_amtd_system.churn_grant
+top.tb_amtd_system.churn_req_rd
+@22
+top.tb_amtd_system.churn_log_row[15:0]
+@24
+top.tb_amtd_system.rows_done
+@28
+top.tb_amtd_system.churn_done
+[pattern_trace] 1
+[pattern_trace] 0

@@ -1,0 +1,10 @@
+/home/claude/reorg/testbenches/vhdl/system/tb_amtd_system.vhd:239:9:@0ms:(report note): AMTD system test: 65536 rows x 2 blocks = 131072 blocks; engine structural, HAZARD_GUARD=false, DIRECTED=true
+/home/claude/reorg/testbenches/vhdl/system/tb_amtd_system.vhd:250:9:@105ns:(report note): Initial key: 0x4A79E0D21F86B5
+/home/claude/reorg/testbenches/vhdl/system/tb_amtd_system.vhd:267:9:@5362985ns:(report note): DI-01: 131072 blocks written in 524288 cycles; 2,000 random read-backs, mismatches = 0
+/home/claude/reorg/testbenches/vhdl/system/tb_amtd_system.vhd:276:9:@5362985ns:(report note): Churn started at cycle 536298 (5362985000000 fs)
+/home/claude/reorg/testbenches/vhdl/system/tb_amtd_system.vhd:325:9:@16050925ns:(report note): CE-02: churn finished in 1068794 cycles with 100338 program accesses during it (56931 reads, 43407 writes); read mismatches = 0
+/home/claude/reorg/testbenches/vhdl/system/tb_amtd_system.vhd:328:9:@16050925ns:(report note): CE-05: 33637 accesses aimed at the block the engine was reading (16854 writes); program grants in the cycle after a churn read returned: 19315, of them writes to the block just read: 0
+/home/claude/reorg/testbenches/vhdl/system/tb_amtd_system.vhd:331:9:@16050925ns:(report note): CE-04: program access latency during the churn: mean 9 cycles, max 22 cycles; 12140 accesses waited > 20 cycles; Arbiter grants during the churn: program 100338, churn 275584
+/home/claude/reorg/testbenches/vhdl/system/tb_amtd_system.vhd:338:9:@16050925ns:(report note): Keys after the churn: old 0x4A79E0D21F86B5, new 0x2C7DA0F23968AB; rows moved 65536
+/home/claude/reorg/testbenches/vhdl/system/tb_amtd_system.vhd:348:9:@23915245ns:(report note): CE-03: all 131072 blocks read back after the churn, mismatches = 0; rows moved = 65536 of 65536
+/home/claude/reorg/testbenches/vhdl/system/tb_amtd_system.vhd:352:13:@23915245ns:(report note): SYSTEM PASS: DI-01, CE-02, CE-03, CE-05 (2391524 cycles)

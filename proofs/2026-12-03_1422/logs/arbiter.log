@@ -1,0 +1,15 @@
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:311:9:@46ns:(report note): PASS: Test 1 - Reset & Idle
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:395:9:@185ns:(report note): PASS: Test 2 - Single-Master Reads/Writes & Slicing
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:435:9:@255ns:(report note): PASS: Test 3 - Simultaneous Tie-Breaker
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:475:9:@325ns:(report note): PASS: Test 4 - Bus Lock & Demux Isolation
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:534:9:@445ns:(report note): PASS: Test 5 - Back-to-Back Write Turnaround
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:573:9:@515ns:(report note): PASS: Test 6 - Partial-Stall Watchdog Reset
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:607:9:@595ns:(report note): PASS: Test 7 - Starvation Preemption
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:655:9:@695ns:(report note): PASS: Test 8 - Multi-Cycle Read Latency & Register Hold
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:703:9:@815ns:(report note): PASS: Test 9 - Mid-Read Starvation & Counter Saturation
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:742:9:@895ns:(report note): PASS: Test 10 - Mid-Transaction Reset
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:813:9:@1175ns:(report note): PASS: Test 11 - Fault & Error Injection
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:947:9:@51305ns:(report note): PASS: Test 12 - 5,000-Cycle Random Fuzzing & Scoreboard (CPU R/W=495/540, Churn R/W=327/363)
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:950:9:@51305ns:(report note): ==========================================================
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:951:9:@51305ns:(report note): ALL 12 DIRECTED, FAULT-INJECTION & RANDOM TESTS PASSED!
+/home/claude/reorg/testbenches/vhdl/team/tb_arbiter_toplevel.vhd:952:9:@51305ns:(report note): ==========================================================

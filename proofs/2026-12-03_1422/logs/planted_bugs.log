@@ -1,0 +1,28 @@
+== Planted bugs: 24 realistic bugs, one at a time, each in a copy of its file ==
+bug    component      result     time  caught by
+RAM-1  RAM            CAUGHT       1s  test_reset_clears_outvalid, test_write_then_read, test_outvalid_is_one_pulse, test_we_low_does_not_write, test_random_scoreboard, test_read_enable_low, test_upper_address_bits_ignored, test_reset_keeps_contents, test_back_to_back_reads
+RAM-2  RAM            CAUGHT       1s  test_write_then_read, test_outvalid_is_one_pulse
+RAM-3  RAM            CAUGHT       1s  test_random_scoreboard, test_upper_address_bits_ignored, test_back_to_back_reads
+RAM-4  RAM            CAUGHT       1s  test_reset_clears_outvalid
+MUX-1  Old/New Mux    CAUGHT       1s  test_select, test_combinational, test_walking_ones
+MUX-2  Old/New Mux    CAUGHT       1s  test_select, test_walking_ones
+KS-1   KeyStorage     CAUGHT       1s  test_shift, test_hold_without_shift, test_three_churns, test_shift_moves_all_56_bits
+KS-2   KeyStorage     CAUGHT       1s  test_hold_without_shift, test_three_churns, test_shift_ignored_in_reset, test_shift_moves_all_56_bits
+KS-3   KeyStorage     CAUGHT       1s  test_shift, test_three_churns, test_shift_moves_all_56_bits
+KG-1   KeyGen         CAUGHT       1s  test_gen_held_high
+KG-2   KeyGen         CAUGHT       1s  test_matches_lfsr_model
+FT-1   Flag Table     CAUGHT       8s  test_epoch_needs_no_clearing
+FT-2   Flag Table     CAUGHT       8s  test_set_one_block, test_buff_set_and_clear, test_random_scoreboard, test_epoch_needs_no_clearing, ft09_write_first
+FT-3   Flag Table     CAUGHT       8s  test_set_one_block, test_buff_set_and_clear, test_offset_and_base_ignored, test_random_scoreboard, test_epoch_needs_no_clearing, test_no_write_in_reset, test_read_during_write, ft09_write_first
+FT-4   Flag Table     CAUGHT       8s  ft09_write_first
+BN-1   Beneš wrapper  CAUGHT      18s  test_after_full_churn, test_mid_churn, test_latency_one_per_cycle, test_epoch_flip_next_churn, test_blocks_of_a_line_are_independent
+BN-2   Beneš wrapper  CAUGHT      18s  test_after_full_churn, test_mid_churn, test_latency_one_per_cycle, test_epoch_flip_next_churn, test_blocks_of_a_line_are_independent
+RP-1   Request path   CAUGHT      18s  test_after_full_churn, test_mid_churn, test_latency_one_per_cycle, test_epoch_flip_next_churn, test_blocks_of_a_line_are_independent
+RP-2   Request path   CAUGHT      19s  test_after_full_churn, test_mid_churn, test_latency_one_per_cycle, test_blocks_of_a_line_are_independent
+BR-1   Engine-flag bridge CAUGHT       1s  test_flag_events_and_erased
+BR-2   Engine-flag bridge CAUGHT       1s  test_flag_events_and_erased
+BR-3   Engine-flag bridge CAUGHT       1s  test_rows_search_and_epoch
+BR-4   Engine-flag bridge CAUGHT       1s  test_flag_events_and_erased
+BR-5   Engine-flag bridge CAUGHT       1s  test_rows_search_and_epoch
+== 24 of 24 planted bugs caught (ALL CAUGHT) in 116 s ==
+   table: results/planted_bugs.md

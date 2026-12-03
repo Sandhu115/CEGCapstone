@@ -1,0 +1,44 @@
+loading VPI module '/home/claude/simvenv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_ghdl.so'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/usr/local/lib/libpython3.13.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/home/claude/simvenv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.13.8 interpreter at /home/claude/simvenv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+VPI module loaded!
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796316958
+     0.00ns WARNING  gpi                                vpi_iterate returned NULL for type vpiInstance for object NULL
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /home/claude/simvenv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on GHDL version 4.1.0 (Ubuntu 4.1.0+dfsg-0ubuntu2.1) [Dunoon edition]
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_inverse.test_round_trip_fixed (1/5)
+                                                            IN-01: a few hand-picked addresses survive the round trip.
+    14.00ns INFO     cocotb.permutation_network         IN-01 ok: fixed addresses round trip
+    14.00ns INFO     cocotb.regression                  test_inverse.test_round_trip_fixed passed
+    14.00ns INFO     cocotb.regression                  running test_inverse.test_round_trip_exhaustive (2/5)
+                                                            IN-02: every one of the 65,536 block indices round trips, one fixed key.
+131086.00ns INFO     cocotb.permutation_network         IN-02 ok: 65536 block indices round trip, key=0x89ABCDEF012345
+131086.00ns INFO     cocotb.regression                  test_inverse.test_round_trip_exhaustive passed
+131086.00ns INFO     cocotb.regression                  running test_inverse.test_round_trip_random_keys (3/5)
+                                                            IN-03: 50 random keys x 200 random addresses.
+151086.00ns INFO     cocotb.permutation_network         IN-03 ok: 50 keys x 200 addresses round trip
+151086.00ns INFO     cocotb.regression                  test_inverse.test_round_trip_random_keys passed
+151086.00ns INFO     cocotb.regression                  running test_inverse.test_is_the_true_inverse (4/5)
+                                                            IN-04: the reversed key gives the exact inverse PERMUTATION.
+151886.00ns INFO     cocotb.permutation_network         IN-04 ok: reversed key is the exact inverse permutation, 25 keys
+151886.00ns INFO     cocotb.regression                  test_inverse.test_is_the_true_inverse passed
+151886.00ns INFO     cocotb.regression                  running test_inverse.test_unreversed_key_does_not_invert (5/5)
+                                                            IN-05 negative control: running twice with the SAME key must not undo it.
+152486.00ns INFO     cocotb.permutation_network         IN-05: same key applied twice returned the original on 0/300 (0%)
+152486.00ns INFO     cocotb.regression                  test_inverse.test_unreversed_key_does_not_invert passed
+152486.00ns INFO     cocotb.regression                  **********************************************************************************************************
+                                                        ** TEST                                              STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        **********************************************************************************************************
+                                                        ** test_inverse.test_round_trip_fixed                 PASS          14.00           0.00      14377.32  **
+                                                        ** test_inverse.test_round_trip_exhaustive            PASS      131072.00           5.82      22511.28  **
+                                                        ** test_inverse.test_round_trip_random_keys           PASS       20000.00           0.92      21852.48  **
+                                                        ** test_inverse.test_is_the_true_inverse              PASS         800.00           0.02      35782.96  **
+                                                        ** test_inverse.test_unreversed_key_does_not_invert   PASS         600.00           0.03      21709.16  **
+                                                        **********************************************************************************************************
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                                 152486.00           6.79      22455.26  **
+                                                        **********************************************************************************************************
+
+5/5 tests passed

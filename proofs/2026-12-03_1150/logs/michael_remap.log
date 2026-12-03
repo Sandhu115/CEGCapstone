@@ -1,0 +1,44 @@
+loading VPI module '/home/claude/simvenv/lib/python3.13/site-packages/cocotb/libs/libcocotbvpi_ghdl.so'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:242  in gpi_load_users                  Loaded entry library: '/usr/local/lib/libpython3.13.so.1.0'
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:233  in gpi_load_users                  Running entry func 'initialize' from loaded library '/home/claude/simvenv/lib/python3.13/site-packages/cocotb/simulator.cpython-313-x86_64-linux-gnu.so'
+     -.--ns INFO     pygpi                              ..ib/pygpi/embed.cpp:114  in initialize                      Using Python 3.13.8 interpreter at /home/claude/simvenv/bin/python3
+     -.--ns INFO     gpi                                ../gpi/GpiCommon.cpp:74   in gpi_print_registered_impl       GPI: VPI support registered
+VPI module loaded!
+     0.00ns INFO     cocotb.initialize                  Seeding Python random module with 1796316952
+     0.00ns WARNING  gpi                                vpi_iterate returned NULL for type vpiInstance for object NULL
+     0.00ns INFO     cocotb.initialize                  Initialized cocotb v2.1.0 from /home/claude/simvenv/lib/python3.13/site-packages/cocotb
+     0.00ns INFO     cocotb.initialize                  Running on GHDL version 4.1.0 (Ubuntu 4.1.0+dfsg-0ubuntu2.1) [Dunoon edition]
+     0.00ns INFO     cocotb.regression                  Running tests
+     0.00ns INFO     cocotb.regression                  running test_permutation_remap.test_zero_key_is_identity (1/5)
+                                                            PR-01: every switch straight -> output == input, bit for bit.
+     5.00ns INFO     cocotb.permutation_network         PR-01 ok: key=0 is the identity
+     5.00ns INFO     cocotb.regression                  test_permutation_remap.test_zero_key_is_identity passed
+     5.00ns INFO     cocotb.regression                  running test_permutation_remap.test_pass_through_bits (2/5)
+                                                            PR-02: bits 31:21 and 4:0 are untouched whatever the key does.
+   205.00ns INFO     cocotb.permutation_network         PR-02 ok: Base[31:21] and Offset[4:0] pass through
+   205.00ns INFO     cocotb.regression                  test_permutation_remap.test_pass_through_bits passed
+   205.00ns INFO     cocotb.regression                  running test_permutation_remap.test_exhaustive_one_key (3/5)
+                                                            PR-03: all 65,536 block indices against the remapped model, one fixed key.
+ 65741.00ns INFO     cocotb.permutation_network         PR-03 ok: 65536 block indices match, key=0x0123456789ABCD
+ 65741.00ns INFO     cocotb.regression                  test_permutation_remap.test_exhaustive_one_key passed
+ 65741.00ns INFO     cocotb.regression                  running test_permutation_remap.test_random_keys (4/5)
+                                                            PR-04: 20 random keys x 400 random addresses.
+ 73741.00ns INFO     cocotb.permutation_network         PR-04 ok: 20 keys x 400 addresses match
+ 73741.00ns INFO     cocotb.regression                  test_permutation_remap.test_random_keys passed
+ 73741.00ns INFO     cocotb.regression                  running test_permutation_remap.test_remap_is_necessary (5/5)
+                                                            PR-05 negative control: feed the model the RAW key, with no remap.
+ 74041.00ns INFO     cocotb.permutation_network         PR-05: raw key disagrees on 299/300 (100%)
+ 74041.00ns INFO     cocotb.regression                  test_permutation_remap.test_remap_is_necessary passed
+ 74041.00ns INFO     cocotb.regression                  **********************************************************************************************************
+                                                        ** TEST                                              STATUS  SIM TIME (ns)  REAL TIME (s)  RATIO (ns/s) **
+                                                        **********************************************************************************************************
+                                                        ** test_permutation_remap.test_zero_key_is_identity   PASS           5.00           0.00       7462.13  **
+                                                        ** test_permutation_remap.test_pass_through_bits      PASS         200.00           0.01      21314.67  **
+                                                        ** test_permutation_remap.test_exhaustive_one_key     PASS       65536.00           3.80      17224.54  **
+                                                        ** test_permutation_remap.test_random_keys            PASS        8000.00           0.61      13170.85  **
+                                                        ** test_permutation_remap.test_remap_is_necessary     PASS         300.00           0.02      12165.52  **
+                                                        **********************************************************************************************************
+                                                        ** TESTS=5 PASS=5 FAIL=0 SKIP=0                                  74041.00           4.45      16642.51  **
+                                                        **********************************************************************************************************
+
+5/5 tests passed

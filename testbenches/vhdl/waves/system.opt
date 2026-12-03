@@ -1,0 +1,21 @@
+$ version 1.1
+/tb_amtd_system/clk
+/tb_amtd_system/start_churn
+/tb_amtd_system/churn_active
+/tb_amtd_system/old_key
+/tb_amtd_system/new_key
+/tb_amtd_system/cpu_start
+/tb_amtd_system/cpu_we
+/tb_amtd_system/cpu_row
+/tb_amtd_system/cpu_blk
+/tb_amtd_system/cpu_wdata
+/tb_amtd_system/cpu_phys_row
+/tb_amtd_system/cpu_waiting
+/tb_amtd_system/cpu_grant
+/tb_amtd_system/cpu_done
+/tb_amtd_system/cpu_rdata
+/tb_amtd_system/churn_grant
+/tb_amtd_system/churn_req_rd
+/tb_amtd_system/churn_log_row
+/tb_amtd_system/rows_done
+/tb_amtd_system/churn_done

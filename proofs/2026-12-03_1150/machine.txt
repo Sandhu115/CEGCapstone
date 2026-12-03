@@ -1,0 +1,9 @@
+Date:      Thursday December 3, 2026 11:50:54 EST
+Computer:  vm (Linux 6.18.44-fc-v1157)
+Memory:    7.8Gi total, 7.4Gi available
+GHDL:      GHDL 4.1.0 (Ubuntu 4.1.0+dfsg-0ubuntu2.1) [Dunoon edition]
+Python:    Python 3.13.18
+cocotb:    2.1.0
+Repo:      /home/claude/dec3b
+Commit:    8131c87 Michael Nuwayo 2026-12-03 Add a top level with the arbiter and RAM behind the address path
+Changes:   32 uncommitted file(s)

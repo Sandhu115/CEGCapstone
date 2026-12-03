@@ -1,0 +1,23 @@
+[*]
+[*] Stage 1: golden model prediction (Expected) next to the hardware (AddrOut); Match = 1 on every case
+[*] Open with:  gtkwave sim_build/stage1_golden/stage1_golden_check.ghw testbenches/vhdl/waves/stage1.gtkw &   (from the repo root)
+[*]
+[timestart] 0
+[size] 2200 560
+[pos] -1 -1
+*-23.0 0 -1
+[sst_width] 1
+[signals_width] 300
+[sst_expanded] 0
+[sst_vpaned_height] 100
+@28
+top.stage1_golden_check.clk
+@22
+top.stage1_golden_check.addr[31:0]
+top.stage1_golden_check.key[55:0]
+top.stage1_golden_check.expected[31:0]
+top.stage1_golden_check.addrout[31:0]
+@28
+top.stage1_golden_check.match
+[pattern_trace] 1
+[pattern_trace] 0

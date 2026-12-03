@@ -1,0 +1,35 @@
+== AMTD whole-system test: 131072 blocks, behavioural engine false, hazard guard false, diagram RAM true, diagram Buff false, RTL flag table true (write-first true) ==
+AMTD system test: 65536 rows x 2 blocks = 131072 blocks; engine structural, HAZARD_GUARD=false, DIRECTED=true
+Initial key: 0x4A79E0D21F86B5
+DI-01 MISMATCH: logical row 7707 block 1 read 0xC00134CF, last written 0xC0003C37 (cycle 524309)
+DI-01 MISMATCH: logical row 38222 block 0 read 0xC0003C37, last written 0xC0012A9C (cycle 524314)
+DI-01 MISMATCH: logical row 12735 block 0 read 0xC0012A9C, last written 0xC000637E (cycle 524319)
+DI-01 MISMATCH: logical row 53504 block 0 read 0xC000637E, last written 0xC001A200 (cycle 524324)
+DI-01 MISMATCH: logical row 49135 block 0 read 0xC001A200, last written 0xC0017FDE (cycle 524329)
+DI-01 MISMATCH: logical row 43430 block 0 read 0xC0017FDE, last written 0xC001534C (cycle 524334)
+DI-01 MISMATCH: logical row 24648 block 0 read 0xC001534C, last written 0xC000C090 (cycle 524339)
+DI-01 MISMATCH: logical row 23214 block 0 read 0xC000C090, last written 0xC000B55C (cycle 524344)
+DI-01: 131072 blocks written in 524288 cycles; 2,000 random read-backs, mismatches = 1999
+CE-02 MISMATCH during churn: logical row 18731 block 0 read 0xC000533F, last written 0xC0009256 (cycle 534304, directed=false)
+CE-02 MISMATCH during churn: logical row 0 block 0 read 0xC0009256, last written 0xC0000000 (cycle 534313, directed=true)
+CE-02 MISMATCH during churn: logical row 0 block 1 read 0xC0009256, last written 0xC0000001 (cycle 534322, directed=true)
+CE-02 MISMATCH during churn: logical row 34597 block 1 read 0xC0000040, last written 0xC0010E4B (cycle 534328, directed=false)
+CE-02 MISMATCH during churn: logical row 4 block 0 read 0xC0000401, last written 0xC0000008 (cycle 534387, directed=true)
+CE-02 MISMATCH during churn: logical row 38998 block 0 read 0xC0000100, last written 0xC00130AC (cycle 534398, directed=false)
+CE-02 MISMATCH during churn: logical row 16268 block 0 read 0xC0000101, last written 0xC0007F18 (cycle 534406, directed=false)
+CE-02 MISMATCH during churn: logical row 52363 block 0 read 0xC0000040, last written 0xC0019916 (cycle 534415, directed=false)
+CE-02: churn finished in 993755 cycles with 92206 program accesses during it (52245 reads, 39961 writes); read mismatches = 20268
+CE-05: 31831 accesses aimed at the block the engine was reading (15921 writes); program grants in the cycle after a churn read returned: 64396, of them writes to the block just read: 15036
+CE-04: program access latency during the churn: mean 9 cycles, max 22 cycles; 7359 accesses waited > 20 cycles; Arbiter grants during the churn: program 92206, churn 268864
+Keys after the churn: old 0x4A79E0D21F86B5, new 0xB572B73CC05E34; rows moved 65536
+CE-03 MISMATCH: logical row 0 block 0 read 0xC001349C, last written 0xC0000000 (cycle 1528059)
+CE-03 MISMATCH: logical row 0 block 1 read 0xC0009256, last written 0xC0000001 (cycle 1528064)
+CE-03 MISMATCH: logical row 1 block 0 read 0xC0009256, last written 0xC0000002 (cycle 1528069)
+CE-03 MISMATCH: logical row 1 block 1 read 0xC0002FDE, last written 0xD000018B (cycle 1528074)
+CE-03 MISMATCH: logical row 2 block 0 read 0xD000018B, last written 0xC0000004 (cycle 1528079)
+CE-03 MISMATCH: logical row 2 block 1 read 0xC0000004, last written 0xD0000042 (cycle 1528084)
+CE-03 MISMATCH: logical row 3 block 0 read 0xD0000042, last written 0xD0006960 (cycle 1528089)
+CE-03 MISMATCH: logical row 3 block 1 read 0xD0006960, last written 0xD00098A9 (cycle 1528094)
+CE-03: all 131072 blocks read back after the churn, mismatches = 131072; rows moved = 65536 of 65536
+SYSTEM FAIL: DI-01 1999, CE-02 20268, CE-03 131072 mismatches; rows moved 65536
+   took 96 s (full log: sim_build/system_diagram_ram_check/system.log)
