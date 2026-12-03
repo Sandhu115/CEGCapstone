@@ -34,7 +34,8 @@ SIMPLIFICATIONS (v1; say these when presenting)
     test flips Epoch, then writes Mov = 1 for the blocks this run reads, as if
     the churn had just finished. Flags of blocks never read don't affect the
     result. When Ben's Churn Engine exists, it replaces this step.
-  * One block = one DRAM row; TRH scaled to 1,000 (real DDR4 about 10,000).
+  * One line (the 16-bit Index the Beneš permutes; 8 blocks, 32 bytes) = one DRAM row;
+    TRH scaled to 1,000 (real DDR4 about 10,000).
   * Churn's own reads/writes are not counted as hammering (each row gets about
     2 per churn, far below TRH).
 """
@@ -54,12 +55,12 @@ from cocotb.clock import Clock
 from cocotb.triggers import ReadOnly, RisingEdge, Timer
 from disturbance_v2 import DisturbanceModelV2
 
-N = 1 << 16                       # logical blocks (16-bit block index)
+N = 1 << 16                       # logical lines (16-bit Index, the part the Beneš permutes)
 TRH = 1_000                       # scaled Rowhammer threshold
 WINDOW = 50_000                   # accesses per refresh window (scaled 64 ms)
 BUDGET = int(os.environ.get("ATTACK_BUDGET", "6000"))   # attacker accesses per run
 VICTIM = 0x1234
-BLOCK_BYTES = 32
+BLOCK_BYTES = gm.LINE_BYTES       # data held in one line (8 blocks x 4 bytes = 32 bytes)
 C1_KEY_DELAYS = (1, 1_000, 5_000, 20_000, 50_000)   # cycles before StartChurn -> 5 keys
 C2_PERIODS = (500, 1_000, 1_900, 2_100, 3_000)
 A2_BUDGET = 20_000                            # 16 aggressors need about 16 x TRH reads
@@ -73,12 +74,12 @@ def one_bit_neighbours(victim, accesses):
         yield aggressors[i % 16]
 
 
-def addr(block):
-    return block << 5                     # byte address of the block's first byte
+def addr(line):
+    return gm.make_address(line)          # byte address of the line's first byte (block 0)
 
 
 def block_of(a):
-    return (a >> 5) & 0xFFFF
+    return gm.block_of(a)                 # line Index, bits 20..5
 
 
 @lru_cache(maxsize=None)
@@ -122,9 +123,10 @@ class Harness:
         d.MovIn.value = mov
         d.BuffIn.value = 0
         d.SetFlags.value = 1
-        for b in blocks:
-            d.FlagAddr.value = addr(b)
-            await RisingEdge(d.clk)
+        for b in blocks:                               # a churn moves whole lines:
+            for blk in range(gm.BLOCKS_PER_LINE):      # one flag pair per block, 8 per line
+                d.FlagAddr.value = gm.make_address(b, blk)
+                await RisingEdge(d.clk)
         d.SetFlags.value = 0
 
     async def idle(self, cycles):

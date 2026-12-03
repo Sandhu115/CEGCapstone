@@ -10,36 +10,212 @@ Everything is self-checking under GHDL + cocotb.
 | Old/New Mux (n-bit 2:1 mux) | `rtl/nbit_mux2.vhd` | `tb/test_mux.py` (MX-01..03) |
 | KeyStorage (Old \| New) | `rtl/key_storage.vhd` | `tb/test_key_storage.py` (KS-01..07) |
 | KeyGen | `rtl/key_gen.vhd` | `tb/test_key_gen.py` (KG-01..09) |
-| Flag Table | `rtl/flag_table.vhd` | `tb/test_flag_table.py` (FT-01..08) |
+| Flag Table | `rtl/flag_table.vhd` | `tb/test_flag_table.py` (FT-01..09) |
+| **Churn Engine → Flag Table bridge** (Dec 3) | `rtl/churn_flag_bridge.vhd` | `tb/test_churn_flag_bridge.py` (BR-01..07) |
 | Request path = Flag Table + Beneš Old + Beneš New + Mux | `rtl/request_path.vhd`, `rtl/benes_addr32.vhd` | `tb/test_request_path.py` (RP-01..07) |
 | Churn reference model (Python, cycle following) | `tb/churn_model.py` | `tb/test_churn_model.py` (CM-01..06) |
 | **Attack simulation**: KeyGen + KeyStorage + request path, attacked | `rtl/amtd_sim_top.vhd` | `tb/test_attack.py` → `results/attack_results.md`, `results/attack_trace.json` → `visualizer/index.html` |
 
-`rtl/amtd_benes_stub.vhd` is the testbench's **placeholder** Beneš network (from `amtd-tb`).
-Ben's real one is `permutation_network.vhd` in the repo root; see "Notes for integrating with the repo"
-below before swapping it into `rtl/benes_addr32.vhd` (bit window, latency and key order differ).
+| **Whole system** (Dec 1): every team block in one simulation | `system/amtd_system_top.vhd` | `system/tb_amtd_system.vhd` via `bash system/run_system.sh` (DI-01, CE-02..05) → `visualizer/churn.html` |
+
+Since Dec 1 the request path and the attack simulation use **Ben's real Beneš network**
+(`permutation_network.vhd` + Michael's `switch.vhd`, straight from the repo root) inside `rtl/benes_addr32.vhd`.
+`tb/golden_model.py` models his wiring and was checked against his VHDL on 3,000 random keys and addresses
+(0 mismatches). `rtl/amtd_benes_stub.vhd` is the old **placeholder** network, kept so the Nov 25 numbers can be
+reproduced (`TEAM_BENES => false` in `benes_addr32.vhd` and `AMTD_BENES=stub pytest -v`).
 The Nov 12 RAM (512-bit blocks, OE) stays on Brenden's laptop in `rtl/old/`; it isn't in the repo because
 its entity is also called `amtd_ram`.
+
+## Address contract (team decision, Dec 2)
+
+| Bits of the 32-bit byte address | Field | Width | Notes |
+|---|---|---|---|
+| 31:21 | Base | 11 | passes through |
+| 20:5 | Index (line number) | 16 | the only bits the Beneš network permutes (56-bit key) |
+| 4:2 | Block (which block in the line) | 3 | passes through |
+| 1:0 | Byte (inside the 32-bit block) | 2 | passes through |
+
+A block is 32 bits, a line is 8 blocks (32 bytes), 65,536 lines = 2 MB. **RAM word address = Index & Block =
+bits 20:2 = 19 bits**, exactly what the Arbiter slices (`RAM_ADDR_WIDTH = 19`, `ADDR_LSB = 2`). The Flag Table keeps
+one Mov/Buff pair per **block** (bits 20:2, 524,288 entries), because the Churn Engine moves a line one block at a
+time. Since Michael's PR #2 (Dec 3) Ben's `permutation_network.vhd` permutes bits 20:5 itself and
+`rtl/benes_addr32.vhd` is only a port adapter. Ben's engine packs its own addresses (row 23:8, block 2:0); the top
+level repacks them, and rows going into or out of the network use 20:5 (see `INTEGRATION.md`).
+
+## Dec 3: Ben's Churn Engine drives the Flag Table (`rtl/churn_flag_bridge.vhd`)
+
+Michael found that the Flag Table and Ben's Churn Engine could not be connected directly: the engine writes flags
+at PHYSICAL places in its own address layout and needs three status inputs a flag table does not make, while the
+table is indexed by the program's LOGICAL address. `churn_flag_bridge.vhd` connects them without changing either:
+inverse Beneš for each flag event (Old⁻¹ for Buff, New⁻¹ for Mov), a physical "already read" bit per block for
+`ram_blk_is_erased`, a row search for `lowest_unchurned_row` / `all_rows_churned` (the engine waits in s1 while it
+moves), and the Flag Table's Epoch flipped with the next churn's key. The Flag Table gets a `WRITE_FIRST` generic:
+with it off, the system test loses program writes (`bash system/run_system.sh --read-first`: 7,291 wrong reads).
+The whole-system test now uses the real Flag Table and the bridge (`FLAG_RTL`, default); `--flag-model` runs the
+Dec 1 behavioural model for comparison. Same 0 wrong; the churn takes about 5% longer. Ben's repo-root
+`flag_table.vhd` (Nov 22) has the same entity name and different ports, so it must stay out of any build with
+`rtl/`; nothing uses it now. Details and the wiring for Michael's top level: `INTEGRATION.md`.
 
 ## Run it
 
 First time: `bash setup_ghdl_cocotb.sh` from this folder in WSL (Ubuntu). It installs GHDL + cocotb and
 copies the folder to `~/vhdl-sim` (no spaces in the path, faster than OneDrive).
+**Since Dec 1 the tests use Ben's, Michael's and Satveer's VHDL from the repo root**, so run them from `vhdl-sim`
+inside a clone of the repo (e.g. `git clone https://github.com/Sandhu115/CEGCapstone ~/CEGCapstone`), or keep using the
+`~/vhdl-sim` copy and point it at the clone: `export AMTD_REPO=~/CEGCapstone` (add it to `~/.bashrc`).
 After that:
 ```bash
 cd ~/vhdl-sim && source .venv/bin/activate && unset PYTHONPATH
-pytest -v                     # 15 passed, ~30 s (about 2 min on Brenden's laptop)
+pytest -v                     # 22 passed, 1 skipped, about 2 min (4-5 min on Brenden's laptop)
+AMTD_SYSTEM=1 pytest -v       # + the whole-system test (about 1 more minute, 1.5 GB of memory)
+bash live_demo.sh             # Dec 7 part 1: whole system + attack, with both replays
+bash attack_demo.sh           # just the attack and its replay
 pytest -v -s -k churn_model   # also prints the churn statistics
 gtkwave sim_build/demo_wave/request_path.ghw demo_wave.gtkw &   # demo: one block moves OLD -> NEW key
 ```
 Other waveforms: `sim_build/ram_fpga/`, `key_storage/`, `key_gen/`, `flags_reg/`.
 
+## Dec 2: proof runner, laptop check, updated team testbenches, looping recording
+
+**One command runs every test and keeps the proof:**
+```bash
+cd ~/CEGCapstone/vhdl-sim && source .venv/bin/activate && unset PYTHONPATH
+bash check_laptop.sh            # 30 s: tools, memory, two tiny tests; says what this computer can run
+bash run_all_tests.sh             # about 10 min: 18 test runs
+bash run_all_tests.sh --full-size # about 20 min: 20 runs, adds the system test at the real size (needs about 6.5 GB free)
+bash run_all_tests.sh --quick     # about 1.5 min: 12 runs, skips the full churn, planted bugs and system tests
+```
+`run_all_tests.sh` saves `proof/<date_time>/`: `SUMMARY.html` (open it in a browser: test, owner, what it checks,
+PASS/FAIL, time), `logs/` (the full terminal output of each run), `waves/` (a `.ghw` waveform per testbench) and
+`machine.txt` (date, computer, tool versions, git commit). Open the churn or whole-system waveform with its signals
+laid out: `gtkwave proof/<date_time>/waves/churn_engine_lite.ghw proof/<date_time>/waves/churn_engine_lite.gtkw`
+(same for `system`). The waveforms are short snapshots (for example the first 800 µs of the churn), because a
+waveform of the whole 4-million-cycle churn would be several GB; the logs cover the whole run.
+
+**New testbenches in `team_tb/`** (the originals at the repo root are not changed):
+
+| File | Replaces | Why |
+|---|---|---|
+| `tb_churn_engine_lite.vhd` | `churn_engine_tb.vhd` (Ben) | Same test, same 524,288 blocks, but the RAM is a VHDL variable: **264 MB instead of 5.5 GB**, about 2 min. Generic `BEHAVIOURAL` picks the engine. |
+| `tb_permutation_network_v2.vhd` | `tb_permutation_network.vhd` (Ben, Oct 22) | The old one no longer compiles against the current network. PN-01..06: pass-through, one-to-one for 3 keys, 24 golden vectors, zero key = identity, reversed key = inverse, a new key moves most rows. |
+| `tb_double_permutation_network_fixed.vhd` | `tb_double_permutation_network.vhd` (Ben, Nov 6) | Had Verilog `@(posedge clk)` in VHDL; changed to `wait until rising_edge(clk)`. Nothing else changed. |
+
+**Runs that must FAIL on purpose** (each passes when it fails):
+- **race check:** the same whole-system test on Ben's first, behavioural Churn Engine (24,243 writes land on a block
+  mid-move, 18,417 blocks wrong after the churn). It proves the system test catches the bug that made the team
+  switch to the structural engine.
+- **diagram checks (Dec 2):** the same test with the RAM and Buff wired exactly as the Dec 2 hand-drawn diagram shows.
+  See "Dec 2 diagram check" below.
+- **planted bugs:** `python3 tb/run_planted_bugs.py` puts 18 realistic one-line bugs, one at a time, into a copy of
+  `rtl/` and runs that component's tests on it: 24 of 24 caught since Dec 3 (`results/planted_bugs.md`). Michael's
+  `tb/run_mutation.py` plants 2 faults in a Beneš network for the golden model.
+
+**Brenden's live demo (Dec 7):** `bash brenden_demo.sh` (Enter before each step; `--no-pause` to rehearse, 58 s). Live:
+the whole-system test in the background, 4 planted bugs caught (22 s), the same tests passing on the real files (25 s),
+the key-switch waveform, the whole-system result. Pre-run, from the last proof folder with each run's time: the three
+must-fail system runs, all 18 planted bugs, and the proof page. Run `run_all_tests.sh --full-size` the night before.
+
+## Three stages of progress (`stages/`, Dec 3)
+
+The verification story in the order it happened, each with a waveform as proof (also in the team Drive folder
+"AMTD verification – 3 stages of progress"):
+
+| Stage | Run | Waveform |
+|---|---|---|
+| 1. Golden model (Oct 18) | `pytest -q tb/test_runner.py -k stage1` (2 s): the model's prediction next to Ben's network, 12 shown + 3,000 random cases | `gtkwave sim_build/stage1_golden/stage1_golden_check.ghw stages/stage1.gtkw` |
+| 2. Nov 25 diagram without the Arbiter and Churn Engine | `pytest -q tb/test_runner.py -k "demo_waveform or request_path"`: the test plays the missing parts | `gtkwave sim_build/demo_wave/request_path.ghw demo_wave.gtkw` |
+| 3. Dec 2 diagram, full system | `bash system/run_system.sh` (1 min) or `--full` (5 min) | `gtkwave proof/<date>/waves/whole_system.ghw proof/<date>/waves/system.gtkw` |
+
+## Dec 2 diagram check
+
+The Dec 2 hand-drawn system diagram matches every block and bus width in the simulation. Two wires fail when built
+exactly as drawn; both are kept behind switches so the failure can be shown, and both are in the full test run as
+must-fail checks (131,072 blocks):
+
+| Option | As drawn | Result | Built instead |
+|---|---|---|---|
+| `bash system/run_system.sh --diagram-ram` | RAM gets Address, DataIn, Write Enable only (Read Enable crossed out) | 1,999 of 2,000 read-backs wrong; 20,268 wrong reads during the churn; all 131,072 blocks wrong after it (Dec 3 run). The RAM reads every cycle, so OutValid is already high when the Arbiter starts waiting and it takes the previous read's data | Arbiter `ram_en` drives Read Enable (`ram_en and not ram_we`) |
+| `bash system/run_system.sh --diagram-buff` | Buff picks the engine's write data (`churn_wdata`) as the CPU's read data | 27,373 wrong reads during the churn, 18,164 blocks wrong after (Dec 3 run; Dec 2: 26,763 and 18,454). The engine's row buffer holds up to a line but `churn_wdata` shows one block, and CPU writes to a buffered block land in the old place after it was copied | Buff = 1 holds the CPU's request until the block has landed (0 wrong; mean wait 10 cycles at 2 blocks per line, 21 at 8) |
+
+Also needed but not drawn: the inverse Beneš that turns the engine's physical FlagAddr into the logical address the
+Flag Table is indexed by, the engine's future-row lookup and its status inputs; since Dec 3 these are in
+`rtl/churn_flag_bridge.vhd` (one write port is enough: Buff and Mov never happen in the same cycle; see
+`INTEGRATION.md`). `amtd_system_top.vhd` has the details in its header.
+
+**Shuffle animation (`visualizer/shuffle.html`):** opens in any browser, no install. Four scenes on a scaled-down model
+(16 rows, 4-bit row address, 6-bit key, the same disturbance rules as the attack simulation): no defence, a secret key,
+a churn with the Mov and Buff flags routing reads, and repeated churns. Keys 1-4 jump to a scene, F is full screen.
+
+**Looping recording for the demo (`reel/`):** `AMTD_demo_reel.mp4` is 85 s, 1080p, made from real runs: the
+whole-system run, the churn replay, the attack run and the attack replay, each with a caption, then a results card.
+It is not in git (9 MB). Since the Dec 2 class it is only the backup: the prof wants the demo live. To play it on a loop: put it next to `reel/player.html` and open
+that page (F = full screen), or VLC with Loop on, or PowerPoint (insert the video, Playback, Loop until Stopped).
+To make it again after a change: `bash system/run_system.sh --trace > /tmp/sys_out.txt; bash attack_demo.sh --no-open > /tmp/atk_out.txt`, then
+`python3 reel/make_reel.py --system-out /tmp/sys_out.txt --attack-out /tmp/atk_out.txt --recorded "Dec 5, 2026"`
+(needs ffmpeg, Python playwright and Google Chrome; about 4 minutes).
+
+## The whole system in one simulation (Dec 1, KAN-49 / KAN-65)
+
+`system/amtd_system_top.vhd` wires **every team block** together: KeyGen, KeyStorage and the RAM (Brenden),
+seven of Ben's Beneš networks (built from Michael's switch), Ben's **structural Churn Engine** and Satveer's
+**Arbiter**. Since Dec 3 the Flag Table is Brenden's `rtl/flag_table.vhd`, written by Ben's engine through
+`rtl/churn_flag_bridge.vhd` (until Dec 3 it was a behavioural model in that file, 2^19-entry flag arrays as VHDL
+variables, still there behind `FLAG_RTL => false` / `--flag-model`). The engine's physical flag writes are mapped
+back to logical blocks with the inverse network (Ben's reversed-key trick, checked equal to the true inverse on
+5,000 random cases), and the request router sends each program access to the old place, the new place, or a short
+wait while its block is in the engine's buffer.
+
+`bash system/run_system.sh` (pure VHDL testbench `system/tb_amtd_system.vhd`, GHDL only, no cocotb). Results of Dec 3
+(Flag Table + bridge, Michael's window 20:5):
+
+| Test | What it does | Quick run (2 blocks/row) | Full size (`--full`, 8 blocks/row) |
+|---|---|---|---|
+| DI-01 | program writes every block, 2,000 random read-backs | 131,072 blocks, 0 mismatches | 524,288 blocks, 0 mismatches |
+| CE-02 | random reads/writes **during** the churn, last-write scoreboard | 100,338 accesses, 0 wrong reads | 170,151 accesses, 0 wrong reads |
+| CE-05 | program hits the very block the engine is reading | 33,637 targeted accesses, 0 lost | 68,155 targeted accesses, 0 lost |
+| CE-03 | churn finishes; **every** block read back through the new key | 65,536 rows moved, 0 mismatches | 65,536 rows moved, 0 mismatches |
+| CE-04 | measured: program wait during the churn | mean 9, max 22 cycles | mean 20, max 70 cycles |
+| | churn length | 1,068,794 cycles (10.7 ms at 100 MHz) | 3,626,194 cycles (36.3 ms) |
+| | run time / memory | about 1.5 minutes / 1.8 GB (1.4 GB before Dec 3) | about 7 minutes / 6.1 GB (5.2 GB before Dec 3) |
+
+`bash system/run_system.sh --trace` also writes `results/churn_trace.js`; `visualizer/churn.html` replays the run
+(every physical row lights up as its new data arrives). CE-01 (an explicit "mid-churn mapping is a bijection"
+check) is not written; CE-02/CE-03 would catch any collision a read lands on. AT-01..04 need the activation tracker,
+which is next term.
+
+### What the whole-system test found (Dec 1)
+1. **`RAM_ADDR_WIDTH` = 12 in `toplevel_pkg.vhd` is too small.** The Arbiter keeps byte-address bits 13..2, so
+   with Ben's row in bits 23..8 it would drop row bits 15..6 and put 1,024 rows on top of each other. The system
+   needs 19 (65,536 rows × 8 words). **Fixed by Satveer on Dec 2 (a85200b):** `RAM_ADDR_WIDTH := 19`, used as is.
+   His testbench now sizes Ben's `behavioral_ram` to the full 2^19 words, which needs over 6 GB in GHDL as a
+   signal array, so `run_all_tests.sh` builds his test with `team_tb/lite/behavioral_ram_lite.vhd` (same entity
+   and behaviour, memory as a variable, about 20 MB): 12 of 12 pass.
+2. **Ben's behavioural Churn Engine loses program writes; his structural one doesn't.** The behavioural version
+   sets a block's Buff flag one cycle after the read data returns, and the Arbiter can grant the program in that
+   cycle, so a program write lands in the old place after the engine has copied it.
+   `run_system.sh --behavioural`: **24,243 lost writes**, 8,601 wrong reads during the churn, 18,417 wrong blocks
+   after it. The structural version raises Buff in the same cycle as the data: 0 lost. Keep the structural one.
+   (`--behavioural --guard` shows a one-cycle hold in the top level also fixes it.)
+3. The engine's `ram_erase` has no command in the Arbiter. It isn't needed for correctness (the Buff flags carry
+   that state), so it is left unconnected.
+4. **Memory:** Ben's `churn_engine_tb` needs about **5.5 GB** to run (its RAM and flags are signals); the full-size
+   system test needs 6.1 GB (since Dec 3: the real Flag Table and the bridge's bit arrays are signals too). A laptop with 8 GB (WSL gets half by default) can't run them: use the quick system run
+   (1.4 GB) for the demo.
+5. Two old testbenches no longer compile: `tb_permutation_network.vhd` (Oct 22) expects `clk`/`rst`/`churn` ports
+   the network no longer has, and `tb_double_permutation_network.vhd` uses Verilog `@(posedge clk)`.
+   `tb_n_bit_register.vhd` never stops on its own (no `wait;` / stop at the end).
+
+Checked Dec 1 on the repo at `b9d274f`: Satveer's Arbiter testbench 12/12, Ben's churn testbench (65,536 rows,
+4,320,651 cycles), Michael's switch testbench, TRNG, ChaCha20, register and behavioural RAM testbenches all pass.
+
 ## Demo waveform (for slides and the Dec 7 demo)
 
 `pytest -v -s -k demo` runs ~20 clock cycles on the request path and prints a table; `demo_wave.gtkw` opens the
-waveform with the right signals already loaded. Program reads block 0x1234 (`programaddress` 00048D00):
-`physaddress` = `old_addr` while `mov` = 0; one cycle after the churn's `setflags` pulse, `mov` = 1 and
-`physaddress` = `new_addr`. Then block 0x1235 (not moved) goes back to the old key.
+waveform with the right signals already loaded. Program reads line 0x1234, block 0 (`programaddress`
+00024680: Index in bits 20:5): `physaddress` = `old_addr` (00005920, line 0x02C9) while `mov` = 0; from the
+churn's `setflags` pulse on, `mov` = 1 and `physaddress` = `new_addr` (00019220, line 0x0C91) in the same cycle
+(the Flag Table is read combinationally since Michael's Dec 1 change). Then line 0x1235 (not moved) goes back to
+the old key (00085920).
 
 ## Attack simulation (Nov 25)
 
@@ -72,8 +248,8 @@ conclusion is unchanged.
 
 ## Attack visualizer (Nov 26)
 
-`visualizer/index.html` replays the attack test as an animation. Double-click it, or use the claude.ai artifact
-"AMTD attack replay". Two panels side by side (for example No AMTD vs churn every 1,900), each showing:
+`visualizer/index.html` replays the attack test as an animation (`bash attack_demo.sh` runs the test, copies the
+trace next to the page and opens it playing). Double-click it, or use the claude.ai artifact "AMTD attack replay". Two panels side by side (for example No AMTD vs churn every 1,900), each showing:
 
 - a map of all 65,536 rows: heat = disturbance, white ring = victim, blue squares = rows the attacker reads,
   red X = a row that flipped, dashed trails = where blocks moved at a churn;
@@ -160,12 +336,9 @@ clearing" trick: flip it at the start of each churn and every block reads "not m
   `permutation_network.vhd` use `logical_address(21 downto 6)` in and `physical_address(21 downto 6)` out,
   with 31..22 and 5..0 passed through. For 256-byte: set `OFFSET_BITS => 8` on the Flag Table here and
   `OFFSET_BITS = 8` in `tb/golden_model.py`.
-- **Latency.** Ben's network is combinational; the stub here is registered (1 cycle). When swapping his in,
-  remove the registers in `benes_addr32.vhd` and set `REGISTERED_READ => false` in `request_path.vhd`.
-- **Key order / wiring.** Ben's stage 0 uses `key(7 downto 0)` and an unshuffle/shuffle layout; the stub and
-  `golden_model.py` use `key(55 downto 48)` for stage 0 and distances 1,2,4,8,4,2,1. Same idea, different
-  permutation for the same key, so `golden_model.py` needs a model of Ben's wiring before the request-path
-  and attack tests can check his network.
+- **Latency, key order, wiring (resolved Dec 1).** Ben's network is combinational; `benes_addr32.vhd` registers
+  its output so the request path keeps its 1-cycle timing. His stage 0 uses `key(7 downto 0)` and an
+  unshuffle/shuffle layout; `golden_model.py` now models exactly that (`permute_team`).
 - **Two `flag_table` entities.** Ben's root `flag_table.vhd` (Nov 22, row-based: `row_moved`, `block_moved`,
   `lowest_unchurned_row`) and this folder's (Nov 25 diagram: `Mov`/`Buff` per block, `ProgramAddress`) have the
   same entity name, so they can't be analysed into one `work` library together. The team needs to keep one.

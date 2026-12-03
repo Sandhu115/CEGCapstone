@@ -6,6 +6,13 @@ results/
 *.cf
 *.o
 
+# run_all_tests.sh output: keep SUMMARY + logs if you want, waveforms are too big for git
+proof/*/waves/
+proof/*/churn_trace.js
+# the demo recording lives in the team Drive (9 MB)
+reel/*.mp4
+reel/*.part.mp4
+
 # Python
 .venv/
 __pycache__/
@@ -13,3 +20,4 @@ __pycache__/
 
 # Generated attack replay data (the test writes it to results/)
 visualizer/attack_trace.js
+visualizer/churn_trace.js

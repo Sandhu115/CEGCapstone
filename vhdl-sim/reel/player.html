@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AMTD demo reel (loops)</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; }
+  video { width: 100vw; height: 100vh; object-fit: contain; display: block; cursor: none; }
+  #tip { position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
+         font: 15px/1.4 system-ui, sans-serif; color: #bbb; background: rgba(30,20,35,.85);
+         padding: 8px 16px; border-radius: 8px; transition: opacity .6s; }
+  #tip.hide { opacity: 0; }
+</style>
+</head>
+<body>
+<!-- Plays AMTD_demo_reel.mp4 (same folder) on a loop, muted, full window.
+     F or double-click: full screen.  Space or click: pause / play.
+     Left / Right arrow: back / forward 5 s.  Home: back to the start. -->
+<video id="v" src="AMTD_demo_reel.mp4" autoplay loop muted playsinline></video>
+<div id="tip">F or double-click: full screen &middot; Space: pause &middot; &larr; &rarr;: 5 s &middot; Home: start</div>
+<script>
+  const v = document.getElementById('v'), tip = document.getElementById('tip');
+  setTimeout(() => tip.classList.add('hide'), 4000);
+  const full = () => document.fullscreenElement ? document.exitFullscreen()
+                                                : document.documentElement.requestFullscreen();
+  const toggle = () => v.paused ? v.play() : v.pause();
+  v.addEventListener('click', toggle);
+  v.addEventListener('dblclick', full);
+  document.addEventListener('keydown', e => {
+    if (e.key === 'f' || e.key === 'F') full();
+    else if (e.key === ' ') { e.preventDefault(); toggle(); }
+    else if (e.key === 'ArrowLeft') v.currentTime = Math.max(0, v.currentTime - 5);
+    else if (e.key === 'ArrowRight') v.currentTime = Math.min(v.duration, v.currentTime + 5);
+    else if (e.key === 'Home') v.currentTime = 0;
+  });
+  v.addEventListener('error', () => {
+    tip.classList.remove('hide');
+    tip.textContent = 'AMTD_demo_reel.mp4 not found next to this page. Put the video in the same folder.';
+  });
+</script>
+</body>
+</html>

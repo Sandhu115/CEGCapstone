@@ -1,0 +1,5 @@
+/home/claude/dec3b/vhdl-sim/team_tb/tb_churn_engine_lite.vhd:383:9:@43862086ns:(report note): ================ CHURN KEYS ================
+/home/claude/dec3b/vhdl-sim/team_tb/tb_churn_engine_lite.vhd:384:9:@43862086ns:(report note): OLD_KEY: 0x56E02D0BBD99F8
+/home/claude/dec3b/vhdl-sim/team_tb/tb_churn_engine_lite.vhd:385:9:@43862086ns:(report note): NEW_KEY: 0xF3AF313334BFB5
+/home/claude/dec3b/vhdl-sim/team_tb/tb_churn_engine_lite.vhd:386:9:@43862086ns:(report note): ============================================
+/home/claude/dec3b/vhdl-sim/team_tb/tb_churn_engine_lite.vhd:405:9:@44517446ns:(report note): SUCCESS: Full 65,536-row 16-bit Hardware Benes Network Churn passed in 4320651 cycles (lite testbench, structural engine; all 524,288 blocks checked).

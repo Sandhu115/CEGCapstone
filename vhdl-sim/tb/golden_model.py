@@ -2,10 +2,13 @@
 
 DESIGN:
   * Beneš network, BITS version: the switches rearrange the BIT POSITIONS of the
-    16-bit block index. Address = Base[31:21] | Block index[20:5] | Offset[4:0]
-    (32-byte = 256-bit blocks, 8 words of 32 bits). Only the block index is
-    permuted; Base and Offset pass straight through. A word address is
-    addr[20:2], 19 bits, which is what the Arbiter presents to the RAM.
+    16-bit line index. Address contract (team decision, Dec 2):
+      Base [31:21] | Index [20:5] | Block [4:2] | Byte [1:0]
+    A block is 32 bits, 8 blocks make a 32-byte line, 65,536 lines = 2 MB; the
+    RAM word address is Index & Block = bits [20:2] (19 bits). Only the Index
+    is permuted; Base, Block and Byte pass straight through.
+    (Was Base[31:22] | Index[21:6] | Offset[5:0] for 64-byte blocks, Dec 1.)
+    In this file "block index" means that 16-bit Index (the permuted unit).
   * n = 16 lines -> 2*log2(n) - 1 = 7 stages x 8 switches = 56 control bits.
   * Control bits come straight from the RNG key register: K0..K6, one byte per stage.
   * Switch rule: control bit 1 = CROSS (swap the two bits), 0 = STRAIGHT.
@@ -109,21 +112,33 @@ def inverse(block: int, key: int, n: int = BLOCK_BITS) -> int:
     return block
 
 
-# Address split: 32-byte (256-bit) blocks, 8 words of 32 bits.
-BLOCK_BYTES = 32
-OFFSET_BITS = 5                                    # log2(BLOCK_BYTES): Offset = addr[4:0]
-BLOCK_SHIFT = OFFSET_BITS                          # Block index = addr[20:5]
+# Address contract (Dec 2): Base[31:21] | Index[20:5] | Block[4:2] | Byte[1:0].
+LINE_BYTES = 32                                    # 8 blocks x 4 bytes
+BLOCKS_PER_LINE = 8
+BLOCK_BYTES = 4                                    # one 32-bit RAM word
+OFFSET_BITS = 5                                    # Block[4:2] + Byte[1:0] = bits below the index
+BLOCK_SHIFT = OFFSET_BITS                          # Index = addr[20:5]
 BLOCK_MASK = ((1 << BLOCK_BITS) - 1) << BLOCK_SHIFT    # 0x001FFFE0
-PASS_MASK = 0xFFFF_FFFF & ~BLOCK_MASK              # Base[31:21] + Offset[4:0] = 0xFFE0001F
+PASS_MASK = 0xFFFF_FFFF & ~BLOCK_MASK              # Base[31:21] + Block + Byte = 0xFFE0001F
 
 
 def block_of(addr: int) -> int:
-    """Logical block index of a 32-bit byte address."""
+    """16-bit line Index of a 32-bit byte address (the part the Beneš permutes)."""
     return (addr & BLOCK_MASK) >> BLOCK_SHIFT
 
 
+def make_address(index: int, block: int = 0, byte: int = 0, base: int = 0) -> int:
+    """Contract fields -> 32-bit byte address."""
+    return (base << 21) | (index << 5) | (block << 2) | byte
+
+
+def ram_word(addr: int) -> int:
+    """19-bit RAM word address (Index & Block) of a 32-bit byte address, as the Arbiter slices it."""
+    return (addr >> 2) & 0x7FFFF
+
+
 def permute_address(addr: int, key: int) -> int:
-    """Full 32-bit address: Base[31:21] | Block[20:5] | Offset[4:0] -> only the block is permuted."""
+    """Full 32-bit address: only Index[20:5] is permuted; Base, Block and Byte pass through."""
     return (addr & PASS_MASK) | (permute(block_of(addr), key) << BLOCK_SHIFT)
 
 

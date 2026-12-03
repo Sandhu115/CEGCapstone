@@ -11,13 +11,23 @@
 --                  stored words (clearing them all would stop Vivado from
 --                  using block RAM).
 --   Address      : WORD address (ADDR_BITS wide, 19 on the diagram). One
---                  address = one DATA_BITS-wide word.
+--                  address = one DATA_BITS-wide word = one 32-bit BLOCK.
+--                  Team address contract (Dec 2): Address = Index & Block,
+--                    Address(18 downto 3) = Index : 16-bit line number (65,536 lines)
+--                    Address(2 downto 0)  = Block : which of the 8 blocks in the line
+--                  A line = 8 blocks x 4 bytes = 32 bytes, so 19 bits cover 2 MB.
+--                  The Arbiter takes it from the 32-bit byte address as
+--                  addr(20 downto 2); the Beneš networks permute only the Index.
 --   DataIn       : write data (32 bits)
 --   WriteEnable  : '1' at a rising edge writes DataIn to Address.
 --   ReadEnable   : '1' at a rising edge (with WriteEnable = '0') reads Address.
---                  Not on the diagram: it defaults to '1', so if the Arbiter
---                  leaves it unconnected the RAM reads Address every cycle it
---                  is not writing.
+--                  Crossed out on the Dec 2 diagram, but REQUIRED with Satveer's
+--                  Arbiter: wire its ram_en here (ram_en and not ram_we). Left
+--                  at its default '1', the RAM reads every cycle, OutValid is
+--                  already '1' when the Arbiter starts waiting, and the Arbiter
+--                  takes the previous read's data (run_system.sh --diagram-ram:
+--                  1,999 of 2,000 read-backs wrong). The default only keeps
+--                  stand-alone tests simple.
 --   Dout         : read data, valid the cycle after the read (1-cycle latency);
 --                  holds its value until the next read
 --   OutValid     : '1' for one cycle when Dout holds data from a read made at

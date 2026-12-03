@@ -132,11 +132,15 @@ async def churn_write(dut, physical: int, data: int):
 
 
 async def mark_moved(dut, block: int, mov: int = 1):
-    dut.FlagAddr.value = addr(block)
-    dut.MovIn.value = mov
-    dut.BuffIn.value = 0
-    dut.SetFlags.value = 1
-    await RisingEdge(dut.clk)
+    # The Flag Table keeps one Mov/Buff pair per 32-bit word (19-bit index, Dec 2),
+    # because Ben's churn engine moves a line one word at a time. So marking a whole
+    # 32-byte block moved is 8 writes, one per word. (Brenden, Dec 3 integration.)
+    for w in range(WORDS_PER_BLOCK):
+        dut.FlagAddr.value = addr(block, w)
+        dut.MovIn.value = mov
+        dut.BuffIn.value = 0
+        dut.SetFlags.value = 1
+        await RisingEdge(dut.clk)
     dut.SetFlags.value = 0
 
 

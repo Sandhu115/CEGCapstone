@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AMTD reel card</title>
+<style>
+:root{--bg:#1a0f1f;--panel:#24162b;--line:#3f2c49;--ink:#f6eef8;--mute:#cdbdd6;--rose:#ff8fa3;--hot:#ffe9a8;--ice:#7fd8ff;--ok:#7be0b0}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:18px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+.wrap{height:100%;display:flex;flex-direction:column;justify-content:center;padding:0 90px}
+.k{font:600 15px Inter,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:var(--rose)}
+h1{font:300 58px/1.05 "Inter Tight",Inter,system-ui,sans-serif;letter-spacing:-.02em;margin:14px 0 12px}
+.sub{color:var(--mute);font-size:22px;max-width:60ch}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-top:40px}
+.cell{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px 20px}
+.cell b{display:block;font:300 40px/1.1 "Inter Tight",Inter,sans-serif;color:var(--ok);font-variant-numeric:tabular-nums}
+.cell b.r{color:#ff4d6a}
+.cell span{display:block;color:var(--mute);font-size:15px;margin-top:6px}
+.parts{display:flex;flex-wrap:wrap;gap:10px 14px;margin-top:34px}
+.parts div{padding:8px 14px;border-radius:8px;background:var(--panel);border:1px solid var(--line);font-size:16px}
+.parts i{font-style:normal;color:var(--mute);margin-left:6px}
+.foot{margin-top:36px;color:var(--mute);font-size:15px}
+</style>
+</head>
+<body><div class="wrap" id="w"></div>
+<script>
+function setup(c){
+  let h=`<div class="k">${c.kicker||''}</div><h1>${c.title||''}</h1><div class="sub">${c.sub||''}</div>`;
+  if(c.parts) h+='<div class="parts">'+c.parts.map(p=>`<div>${p[0]}<i>${p[1]}</i></div>`).join('')+'</div>';
+  if(c.cells) h+='<div class="grid">'+c.cells.map(x=>`<div class="cell"><b class="${x[2]||''}">${x[0]}</b><span>${x[1]}</span></div>`).join('')+'</div>';
+  if(c.foot) h+=`<div class="foot">${c.foot}</div>`;
+  document.getElementById('w').innerHTML=h;
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,40 @@
+[*]
+[*] Ben's Churn Engine: the first cycles of a churn (old key -> new key, blocks read, buffered, written)
+[*]
+[timestart] 656200000000
+[size] 1600 900
+[pos] -1 -1
+*-26.000000 656200000000 -1
+[sst_width] 160
+[signals_width] 330
+[sst_expanded] 1
+[sst_vpaned_height] 200
+@28
+top.tb_churn_engine_lite.clk
+top.tb_churn_engine_lite.start_churn
+top.tb_churn_engine_lite.gen_new_key
+@22
+top.tb_churn_engine_lite.storage_old_key[55:0]
+top.tb_churn_engine_lite.storage_new_key[55:0]
+top.tb_churn_engine_lite.lowest_unchurned_row[15:0]
+top.tb_churn_engine_lite.curr_row_query[15:0]
+top.tb_churn_engine_lite.future_row_in[15:0]
+@28
+top.tb_churn_engine_lite.ram_req
+top.tb_churn_engine_lite.ram_grant
+top.tb_churn_engine_lite.ram_we
+top.tb_churn_engine_lite.ram_rvalid
+@22
+top.tb_churn_engine_lite.ram_address[31:0]
+top.tb_churn_engine_lite.ram_data_out[31:0]
+top.tb_churn_engine_lite.ram_data_in[31:0]
+@28
+top.tb_churn_engine_lite.flag_we
+top.tb_churn_engine_lite.flag_buff
+top.tb_churn_engine_lite.flag_mov
+@22
+top.tb_churn_engine_lite.flag_addr[31:0]
+@28
+top.tb_churn_engine_lite.churn_done
+[pattern_trace] 1
+[pattern_trace] 0

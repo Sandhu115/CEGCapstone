@@ -1,6 +1,11 @@
 -- =============================================================================
 -- request_path.vhd  --  CPU request path of the AMTD controller (structural)
 -- -----------------------------------------------------------------------------
+-- Address contract (Dec 2): Base [31:21] | Index [20:5] | Block [4:2] | Byte [1:0].
+-- The Beneš networks permute the Index; the Flag Table keeps one Mov/Buff pair
+-- per block (Index & Block, 19 bits), because the Churn Engine moves blocks one
+-- at a time.
+--
 -- Wires up the top-left of the system diagram:
 --
 --   ProgramAddress --+--> Flag Table (Program Address) --Mov--+
@@ -16,7 +21,10 @@
 --
 -- PhysAddress is what goes to the Arbiter's CPU_Addr. KeyStorage and the Churn
 -- Engine sit outside this block: their signals come in as ports so the test can
--- play the churn's role.
+-- play the churn's role. With Ben's real Churn Engine, the Flag Table write port
+-- (FlagAddr, SetFlags, MovIn, BuffIn, Epoch) is driven by churn_flag_bridge.vhd,
+-- and the table is WRITE_FIRST (Dec 3) so a Buff written in this clock edge
+-- already holds the request back in this edge.
 -- =============================================================================
 library ieee;
 use ieee.std_logic_1164.all;
@@ -46,7 +54,8 @@ architecture structural of request_path is
     signal mov_s              : std_logic;
 begin
     u_flags : entity work.flag_table
-        generic map (BLOCK_BITS => 16, OFFSET_BITS => 5, REGISTERED_READ => false)
+        generic map (BLOCK_BITS => 19, OFFSET_BITS => 2, REGISTERED_READ => false,
+                     WRITE_FIRST => true)   -- Dec 3: see churn_flag_bridge.vhd
         port map (
             clk => clk, Greset => Greset,
             ProgramAddress => ProgramAddress, Mov => mov_s, Buff => Buff,

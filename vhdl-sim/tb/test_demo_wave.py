@@ -1,12 +1,15 @@
 """Short waveform for the presentation/demo: ONE block moves from the old key to the new key.
 
+Address contract (Dec 2): Base [31:21] | Index [20:5] | Block [4:2] | Byte [1:0]. The program
+reads block 0 of line 0x1234 (byte address 0x00024680); the churn moves that one block.
+
 Runs on rtl/request_path.vhd (Flag Table + Beneš Old + Beneš New + Old/New Mux) for
 about 20 clock cycles, so the whole thing fits on one GTKWave screen.
 
-  cycles 1-6   program reads block 0x1234, its Mov flag is 0 -> PhysAddress = OLD key's answer
-  cycle  7     the "churn" sets Mov = 1 for block 0x1234 (SetFlags pulse)
-  cycles 8-14  same address, Mov is now 1        -> PhysAddress = NEW key's answer
-  cycles 15-19 program reads block 0x1235, not moved -> OLD key's answer again
+  cycles 1-6   program reads line 0x1234 (block 0), Mov is 0 -> PhysAddress = OLD key's answer
+  cycle  7     the "churn" sets Mov = 1 for that block (SetFlags pulse)
+  cycles 7-14  same address, Mov is now 1        -> PhysAddress = NEW key's answer
+  cycles 15-19 program reads line 0x1235, not moved -> OLD key's answer again
 
 It also prints the same story as a table, and saves it to results/demo_waveform.txt.
 """
@@ -23,12 +26,12 @@ NEW_KEY = 0x797B130E432C29
 BLOCK_A, BLOCK_B = 0x1234, 0x1235
 
 
-def addr(block):
-    return block << 5
+def addr(line):
+    return gm.make_address(line)         # block 0, byte 0, base 0
 
 
 def block_of(a):
-    return (a >> 5) & 0xFFFF
+    return gm.block_of(a)                # line Index, bits 20..5
 
 
 @cocotb.test()
@@ -66,10 +69,12 @@ async def test_one_block_moves(dut):
     dut.SetFlags.value = 0
 
     lines = [f"Old key {OLD_KEY:014x}, new key {NEW_KEY:014x}",
-             f"Block {BLOCK_A:#06x}: old key -> {old_a:#06x}, new key -> {new_a:#06x}; "
-             f"block {BLOCK_B:#06x}: old key -> {old_b:#06x}",
+             f"Line {BLOCK_A:#06x}: old key -> {old_a:#06x}, new key -> {new_a:#06x}; "
+             f"line {BLOCK_B:#06x}: old key -> {old_b:#06x}",
+             f"(byte address of line {BLOCK_A:#06x}, block 0: {addr(BLOCK_A):#010x}; "
+             f"Index = bits 20..5, Block = 4..2)",
              "",
-             "| Cycle | Program reads block | Churn sets Mov | Mov | Physical block | Key used |",
+             "| Cycle | Program reads line | Churn sets Mov | Mov | Physical line | Key used |",
              "|---|---|---|---|---|---|"]
     for cycle, blk, set_flag, mov, phys in rows:
         key = "NEW" if phys == gm.permute(blk, NEW_KEY) else "OLD"
@@ -94,4 +99,4 @@ async def test_one_block_moves(dut):
     for c in range(7, 15):
         assert by_cycle[c][3] == 1 and by_cycle[c][4] == new_a, f"cycle {c}: should use the NEW key"
     for c in range(16, 20):
-        assert by_cycle[c][3] == 0 and by_cycle[c][4] == old_b, f"cycle {c}: block 0x1235 isn't moved"
+        assert by_cycle[c][3] == 0 and by_cycle[c][4] == old_b, f"cycle {c}: line 0x1235 isn't moved"

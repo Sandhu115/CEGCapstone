@@ -4,7 +4,7 @@ Every test drives the RAM and checks Dout / OutValid against a Python
 dictionary that plays "what the memory should hold" (the scoreboard).
 
 ID      What it checks
-RAM-01  After Greset, OutValid = 0
+RAM-01  After Greset, OutValid = 0 (also when the reset comes right after a read)
 RAM-02  Write then read: same data, Dout + OutValid exactly 1 cycle after the read
 RAM-03  OutValid is a 1-cycle pulse per read, and 0 on write cycles
 RAM-04  WriteEnable = 0 -> nothing is written
@@ -68,10 +68,32 @@ async def read(dut, addr):
 
 @cocotb.test()
 async def test_reset_clears_outvalid(dut):
-    """RAM-01"""
+    """RAM-01: OutValid is 0 after Greset -- also when the reset comes right after a read.
+
+    The first version only checked OutValid after power-up, where it is 0 anyway, so a RAM
+    whose reset forgot OutValid still passed (found by tb/run_planted_bugs.py, bug RAM-4, Dec 2).
+    Now: read so OutValid = 1, then hold Greset (with ReadEnable still high) and OutValid must
+    be 0 on every reset cycle.
+    """
     await start(dut)
     await ReadOnly()
-    assert int(dut.OutValid.value) == 0
+    assert int(dut.OutValid.value) == 0, "OutValid must be 0 after power-up reset"
+    await Timer(1, unit="ns")
+    await write(dut, 3, 0x1234)
+    dut.Address.value = 3
+    dut.ReadEnable.value = 1
+    await RisingEdge(dut.clk)
+    await ReadOnly()
+    assert int(dut.OutValid.value) == 1, "setup: the read should have raised OutValid"
+    await Timer(1, unit="ns")
+    dut.Greset.value = 1                       # reset arrives while OutValid = 1 and a read is requested
+    for n in range(3):
+        await RisingEdge(dut.clk)
+        await ReadOnly()
+        assert int(dut.OutValid.value) == 0, f"OutValid must be 0 during Greset (reset cycle {n + 1})"
+        await Timer(1, unit="ns")
+    dut.Greset.value = 0
+    dut.ReadEnable.value = 0
 
 
 @cocotb.test()

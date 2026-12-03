@@ -129,12 +129,15 @@ async def churn_read(dut, physical: int) -> int:
 # ------------------------------------------------------------------ helpers
 
 async def mark_moved(dut, block: int):
+    # Brenden, Dec 3: the Flag Table keeps one flag pair per 32-bit word (Ben's
+    # Churn Engine moves a 32-byte block one word at a time), so all 8 are set.
     await FallingEdge(dut.clk)
-    dut.FlagAddr.value = addr(block)
-    dut.MovIn.value = 1
-    dut.BuffIn.value = 0
-    dut.SetFlags.value = 1
-    await RisingEdge(dut.clk)
+    for w in range(WORDS_PER_BLOCK):
+        dut.FlagAddr.value = addr(block, w)
+        dut.MovIn.value = 1
+        dut.BuffIn.value = 0
+        dut.SetFlags.value = 1
+        await RisingEdge(dut.clk)
     dut.SetFlags.value = 0
 
 

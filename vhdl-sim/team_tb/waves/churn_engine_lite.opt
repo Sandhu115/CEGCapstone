@@ -1,0 +1,22 @@
+$ version 1.1
+/tb_churn_engine_lite/clk
+/tb_churn_engine_lite/start_churn
+/tb_churn_engine_lite/gen_new_key
+/tb_churn_engine_lite/storage_old_key
+/tb_churn_engine_lite/storage_new_key
+/tb_churn_engine_lite/lowest_unchurned_row
+/tb_churn_engine_lite/curr_row_query
+/tb_churn_engine_lite/future_row_in
+/tb_churn_engine_lite/ram_req
+/tb_churn_engine_lite/ram_grant
+/tb_churn_engine_lite/ram_we
+/tb_churn_engine_lite/ram_rvalid
+/tb_churn_engine_lite/ram_address
+/tb_churn_engine_lite/ram_data_out
+/tb_churn_engine_lite/ram_data_in
+/tb_churn_engine_lite/flag_we
+/tb_churn_engine_lite/flag_buff
+/tb_churn_engine_lite/flag_mov
+/tb_churn_engine_lite/flag_addr
+/tb_churn_engine_lite/all_rows_churned
+/tb_churn_engine_lite/churn_done

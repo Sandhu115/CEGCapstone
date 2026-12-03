@@ -1,0 +1,11 @@
+/home/claude/dec3b/tb_trng_sim_model.vhd:118:17:@66ns:(report note): Epoch 1 Initial Key: 0x83C0963E887C63
+/home/claude/dec3b/tb_trng_sim_model.vhd:110:17:@106ns:(report note): Epoch 2 Key: 0x56E02D0BBD99F8 | Flipped bits: 30 / 56
+/home/claude/dec3b/tb_trng_sim_model.vhd:110:17:@146ns:(report note): Epoch 3 Key: 0xF3AF313334BFB5 | Flipped bits: 25 / 56
+/home/claude/dec3b/tb_trng_sim_model.vhd:110:17:@186ns:(report note): Epoch 4 Key: 0xEF640805E94E24 | Flipped bits: 30 / 56
+/home/claude/dec3b/tb_trng_sim_model.vhd:110:17:@226ns:(report note): Epoch 5 Key: 0xDB0632201986E9 | Flipped bits: 25 / 56
+/home/claude/dec3b/tb_trng_sim_model.vhd:110:17:@266ns:(report note): Epoch 6 Key: 0x1F2D19D473FE88 | Flipped bits: 27 / 56
+/home/claude/dec3b/tb_trng_sim_model.vhd:110:17:@306ns:(report note): Epoch 7 Key: 0x6BCC0CDB8EC35D | Flipped bits: 32 / 56
+/home/claude/dec3b/tb_trng_sim_model.vhd:110:17:@346ns:(report note): Epoch 8 Key: 0xD6781D8F8E13B0 | Flipped bits: 24 / 56
+/home/claude/dec3b/tb_trng_sim_model.vhd:110:17:@386ns:(report note): Epoch 9 Key: 0xB97BF04348278F | Flipped bits: 31 / 56
+/home/claude/dec3b/tb_trng_sim_model.vhd:110:17:@426ns:(report note): Epoch 10 Key: 0xECDBC8E3FD134F | Flipped bits: 21 / 56
+/home/claude/dec3b/tb_trng_sim_model.vhd:131:9:@436ns:(report note): === TRNG SIMULATION MODEL VERIFICATION PASSED ===
