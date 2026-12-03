@@ -1,0 +1,2 @@
+/home/brenden/CEGCapstone/vhdl-sim/team_tb/tb_permutation_network_v2.vhd:104:17:@500ns:(report note): PN-01 pass: bits 31..24 and 7..0 unchanged in 500 random cases (0 wrong)
+ghdl:info: simulation stopped by --stop-time @30us

@@ -1,0 +1,12 @@
+== AMTD whole-system test: 131072 blocks, behavioural engine false, hazard guard false, diagram RAM false, diagram Buff false, RTL flag table true (write-first true) ==
+AMTD system test: 65536 rows x 2 blocks = 131072 blocks; engine structural, HAZARD_GUARD=false, DIRECTED=true
+Initial key: 0x4A79E0D21F86B5
+DI-01: 131072 blocks written in 524288 cycles; 2,000 random read-backs, mismatches = 0
+CE-02: churn finished in 1068794 cycles with 100338 program accesses during it (56931 reads, 43407 writes); read mismatches = 0
+CE-05: 33637 accesses aimed at the block the engine was reading (16854 writes); program grants in the cycle after a churn read returned: 19315, of them writes to the block just read: 0
+CE-04: program access latency during the churn: mean 9 cycles, max 22 cycles; 12140 accesses waited > 20 cycles; Arbiter grants during the churn: program 100338, churn 275584
+Keys after the churn: old 0x4A79E0D21F86B5, new 0x2C7DA0F23968AB; rows moved 65536
+CE-03: all 131072 blocks read back after the churn, mismatches = 0; rows moved = 65536 of 65536
+SYSTEM PASS: DI-01, CE-02, CE-03, CE-05 (2391524 cycles)
+   took 97 s (full log: sim_build/system/system.log)
+   churn replay data: results/churn_trace.js (copied to misc/demo/visualizer/)

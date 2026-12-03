@@ -1,0 +1,7 @@
+/home/brenden/CEGCapstone/tb_chacha20_structural_top.vhd:129:9:@275ns:(report note): Keystream generated in 23 clock cycles (230000000 fs).
+/home/brenden/CEGCapstone/tb_chacha20_structural_top.vhd:144:9:@276ns:(report note): Extracted Word 0  : 0xF3514F22
+/home/brenden/CEGCapstone/tb_chacha20_structural_top.vhd:145:9:@276ns:(report note): Extracted Word 1  : 0xE1D91B40
+/home/brenden/CEGCapstone/tb_chacha20_structural_top.vhd:146:9:@276ns:(report note): Extracted Word 2  : 0x6F27DE2F
+/home/brenden/CEGCapstone/tb_chacha20_structural_top.vhd:147:9:@276ns:(report note): Extracted Word 3  : 0xED1D63B8
+/home/brenden/CEGCapstone/tb_chacha20_structural_top.vhd:148:9:@276ns:(report note): Extracted Word 15 : 0xB7417DF0
+/home/brenden/CEGCapstone/tb_chacha20_structural_top.vhd:172:13:@276ns:(report note): === RFC 8439 VERIFICATION PASSED ===
