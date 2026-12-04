@@ -1,0 +1,10 @@
+Date:      Thursday December 3, 2026 23:33:09 EST
+Computer:  LAPTOP-8MIREQP6 (Linux 6.6.87.2-microsoft-standard-WSL2)
+WSL:       yes
+Memory:    7.6Gi total, 6.3Gi available
+GHDL:      GHDL 4.1.0 (4.1.0.r0.g7188e92) [Dunoon edition]
+Python:    Python 3.10.12
+cocotb:    2.1.0
+Repo:      /home/brenden/CEGCapstone
+Commit:    5d8127c Brenden Thambipillai 2026-12-03 Merge pull request #7 from Sandhu115/brenden/demo-4min-fix
+Changes:   1 uncommitted file(s)

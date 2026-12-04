@@ -1,0 +1,2 @@
+/home/brenden/CEGCapstone/testbenches/vhdl/team/tb_n_bit_register.vhd:147:9:@110ns:(report note): All register tests completed successfully.
+ghdl:info: simulation stopped by --stop-time @1ms
