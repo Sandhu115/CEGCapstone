@@ -1,0 +1,28 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><title>AMTD test proof</title><style>
+body{font:15px/1.5 system-ui,"Segoe UI",sans-serif;margin:32px;color:#14212b}table{border-collapse:collapse;margin-top:16px}
+th,td{border:1px solid #d5dde2;padding:6px 10px;text-align:left;vertical-align:top}th{background:#1f3864;color:#fff}
+.PASS{color:#0e7a3a;font-weight:700}.FAIL{color:#c62828;font-weight:700}pre{background:#f4f7f8;padding:12px}</style></head><body>
+<h1>AMTD test proof</h1><pre>Date:      Thursday December 3, 2026 18:04:37 EST
+Computer:  LAPTOP-8MIREQP6 (Linux 6.6.87.2-microsoft-standard-WSL2)
+WSL:       yes
+Memory:    7.6Gi total, 7.0Gi available
+GHDL:      GHDL 4.1.0 (4.1.0.r0.g7188e92) [Dunoon edition]
+Python:    Python 3.10.12
+cocotb:    2.1.0
+Repo:      /home/brenden/CEGCapstone
+Commit:    6920e8d Brenden Thambipillai 2026-12-03 Connect Ben's Churn Engine to the Flag Table (churn_flag_bridge) + Dec 1-3 integration
+Changes:   207 uncommitted file(s)</pre><p><b>Result: 12 of 12 test runs passed.</b></p>
+<table><tr><th>Test</th><th>Owner</th><th>What it checks</th><th>Result</th><th>Time</th><th>Log</th><th>Waveform</th></tr>
+<tr><td>switch_2x2</td><td>Michael</td><td>2x2 switch: every input and control case</td><td class="PASS">PASS</td><td>1 s</td><td><a href="logs/switch_2x2.log">logs/switch_2x2.log</a></td><td>waves/switch_2x2.ghw</td></tr>
+<tr><td>benes_network</td><td>Ben</td><td>Beneš network PN-01..06: one-to-one, golden vectors, zero key, inverse</td><td class="PASS">PASS</td><td>42 s</td><td><a href="logs/benes_network.log">logs/benes_network.log</a></td><td>waves/benes_network.ghw (first 30us)</td></tr>
+<tr><td>double_network</td><td>Ben</td><td>Earlier old/new double network: one-to-one, inverse, rekey</td><td class="PASS">PASS</td><td>7 s</td><td><a href="logs/double_network.log">logs/double_network.log</a></td><td>waves/double_network.ghw (first 100us)</td></tr>
+<tr><td>arbiter</td><td>Satveer</td><td>Arbiter (Dec 2, 19-bit RAM): 11 directed and fault tests + 5,000-cycle random scoreboard; RAM model as a variable</td><td class="PASS">PASS</td><td>84 s</td><td><a href="logs/arbiter.log">logs/arbiter.log</a></td><td>waves/arbiter.ghw</td></tr>
+<tr><td>trng</td><td>Ben</td><td>TRNG model: valid handshake, keys change</td><td class="PASS">PASS</td><td>1 s</td><td><a href="logs/trng.log">logs/trng.log</a></td><td>waves/trng.ghw</td></tr>
+<tr><td>chacha20</td><td>Ben</td><td>ChaCha20 core against the RFC 8439 test vector</td><td class="PASS">PASS</td><td>0 s</td><td><a href="logs/chacha20.log">logs/chacha20.log</a></td><td>waves/chacha20.ghw</td></tr>
+<tr><td>register</td><td>Ben</td><td>n-bit register: load, hold, reset</td><td class="PASS">PASS</td><td>2 s</td><td><a href="logs/register.log">logs/register.log</a></td><td>waves/register.ghw</td></tr>
+<tr><td>behavioral_ram</td><td>Ben</td><td>Tagged behavioural RAM: read, write, reset</td><td class="PASS">PASS</td><td>4 s</td><td><a href="logs/behavioral_ram.log">logs/behavioral_ram.log</a></td><td>waves/behavioral_ram.ghw</td></tr>
+<tr><td>cocotb_suite</td><td>Brenden, Michael</td><td>Each component against the Python golden model, Michael's arbiter and amtd_arb_top tests, and the engine-to-Flag-Table bridge (22 passed, 1 skipped in 369.45s (0:06:09) )</td><td class="PASS">PASS</td><td>371 s</td><td><a href="logs/cocotb_suite.log">logs/cocotb_suite.log</a></td><td>waves/cocotb_*.ghw</td></tr>
+<tr><td>michael_remap</td><td>Michael</td><td>Address remap through Ben's network: zero key, pass-through bits, exhaustive key, random keys (5 tests)</td><td class="PASS">PASS</td><td>17 s</td><td><a href="logs/michael_remap.log">logs/michael_remap.log</a></td><td>—</td></tr>
+<tr><td>michael_inverse</td><td>Michael</td><td>The reversed key is the exact inverse: round trips, true inverse, unreversed key fails (5 tests)</td><td class="PASS">PASS</td><td>28 s</td><td><a href="logs/michael_inverse.log">logs/michael_inverse.log</a></td><td>—</td></tr>
+<tr><td>michael_mutation</td><td>Michael</td><td>Golden model on a placeholder network with 2 planted faults: must agree with the good build, catch both bad ones</td><td class="PASS">PASS</td><td>4 s</td><td><a href="logs/michael_mutation.log">logs/michael_mutation.log</a></td><td>—</td></tr>
+</table></body></html>

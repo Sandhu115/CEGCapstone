@@ -1,0 +1,10 @@
+Date:      Thursday December 3, 2026 18:04:37 EST
+Computer:  LAPTOP-8MIREQP6 (Linux 6.6.87.2-microsoft-standard-WSL2)
+WSL:       yes
+Memory:    7.6Gi total, 7.0Gi available
+GHDL:      GHDL 4.1.0 (4.1.0.r0.g7188e92) [Dunoon edition]
+Python:    Python 3.10.12
+cocotb:    2.1.0
+Repo:      /home/brenden/CEGCapstone
+Commit:    6920e8d Brenden Thambipillai 2026-12-03 Connect Ben's Churn Engine to the Flag Table (churn_flag_bridge) + Dec 1-3 integration
+Changes:   207 uncommitted file(s)

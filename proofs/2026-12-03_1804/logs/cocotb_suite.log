@@ -1,0 +1,33 @@
+============================= test session starts ==============================
+platform linux -- Python 3.10.12, pytest-9.2.0, pluggy-1.7.0 -- /home/brenden/vhdl-sim/.venv/bin/python3
+rootdir: /home/brenden/CEGCapstone
+configfile: pytest.ini
+testpaths: testbenches/cocotb
+collecting ... collected 23 items
+
+testbenches/cocotb/test_churn_model.py::test_integrity_every_step_8bit PASSED [  4%]
+testbenches/cocotb/test_churn_model.py::test_end_state_8bit PASSED       [  8%]
+testbenches/cocotb/test_churn_model.py::test_full_size_16bit PASSED      [ 13%]
+testbenches/cocotb/test_churn_model.py::test_buff_flag_is_needed PASSED  [ 17%]
+testbenches/cocotb/test_runner.py::test_ram_diagram_size PASSED          [ 21%]
+testbenches/cocotb/test_runner.py::test_ram_fpga_size PASSED             [ 26%]
+testbenches/cocotb/test_runner.py::test_mux_32bit PASSED                 [ 30%]
+testbenches/cocotb/test_runner.py::test_mux_1bit PASSED                  [ 34%]
+testbenches/cocotb/test_runner.py::test_key_storage PASSED               [ 39%]
+testbenches/cocotb/test_runner.py::test_key_gen PASSED                   [ 43%]
+testbenches/cocotb/test_runner.py::test_flag_table_registered PASSED     [ 47%]
+testbenches/cocotb/test_runner.py::test_flag_table_combinational PASSED  [ 52%]
+testbenches/cocotb/test_runner.py::test_flag_table_write_first PASSED    [ 56%]
+testbenches/cocotb/test_runner.py::test_flag_table_registered_write_first PASSED [ 60%]
+testbenches/cocotb/test_runner.py::test_demo_waveform PASSED             [ 65%]
+testbenches/cocotb/test_runner.py::test_request_path PASSED              [ 69%]
+testbenches/cocotb/test_runner.py::test_stage1_golden PASSED             [ 73%]
+testbenches/cocotb/test_runner.py::test_mem_top PASSED                   [ 78%]
+testbenches/cocotb/test_runner.py::test_arbiter PASSED                   [ 82%]
+testbenches/cocotb/test_runner.py::test_arb_top PASSED                   [ 86%]
+testbenches/cocotb/test_runner.py::test_churn_flag_bridge PASSED         [ 91%]
+testbenches/cocotb/test_runner.py::test_attack_simulation PASSED         [ 95%]
+testbenches/cocotb/test_runner.py::test_whole_system SKIPPED (whole-...) [100%]
+
+- generated xml file: /home/brenden/CEGCapstone/proofs/2026-12-03_1804/logs/pytest_results.xml -
+================== 22 passed, 1 skipped in 369.45s (0:06:09) ===================

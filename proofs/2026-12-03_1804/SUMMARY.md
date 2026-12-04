@@ -1,0 +1,34 @@
+# AMTD test proof, December 3, 2026 18:14
+
+```
+Date:      Thursday December 3, 2026 18:04:37 EST
+Computer:  LAPTOP-8MIREQP6 (Linux 6.6.87.2-microsoft-standard-WSL2)
+WSL:       yes
+Memory:    7.6Gi total, 7.0Gi available
+GHDL:      GHDL 4.1.0 (4.1.0.r0.g7188e92) [Dunoon edition]
+Python:    Python 3.10.12
+cocotb:    2.1.0
+Repo:      /home/brenden/CEGCapstone
+Commit:    6920e8d Brenden Thambipillai 2026-12-03 Connect Ben's Churn Engine to the Flag Table (churn_flag_bridge) + Dec 1-3 integration
+Changes:   207 uncommitted file(s)
+```
+
+**Result: 12 of 12 test runs passed.**
+
+| Test | Owner | What it checks | Result | Time | Log | Waveform |
+|---|---|---|---|---|---|---|
+| switch_2x2 | Michael | 2x2 switch: every input and control case | **PASS** | 1 s | logs/switch_2x2.log | waves/switch_2x2.ghw |
+| benes_network | Ben | Beneš network PN-01..06: one-to-one, golden vectors, zero key, inverse | **PASS** | 42 s | logs/benes_network.log | waves/benes_network.ghw (first 30us) |
+| double_network | Ben | Earlier old/new double network: one-to-one, inverse, rekey | **PASS** | 7 s | logs/double_network.log | waves/double_network.ghw (first 100us) |
+| arbiter | Satveer | Arbiter (Dec 2, 19-bit RAM): 11 directed and fault tests + 5,000-cycle random scoreboard; RAM model as a variable | **PASS** | 84 s | logs/arbiter.log | waves/arbiter.ghw |
+| trng | Ben | TRNG model: valid handshake, keys change | **PASS** | 1 s | logs/trng.log | waves/trng.ghw |
+| chacha20 | Ben | ChaCha20 core against the RFC 8439 test vector | **PASS** | 0 s | logs/chacha20.log | waves/chacha20.ghw |
+| register | Ben | n-bit register: load, hold, reset | **PASS** | 2 s | logs/register.log | waves/register.ghw |
+| behavioral_ram | Ben | Tagged behavioural RAM: read, write, reset | **PASS** | 4 s | logs/behavioral_ram.log | waves/behavioral_ram.ghw |
+| cocotb_suite | Brenden, Michael | Each component against the Python golden model, Michael's arbiter and amtd_arb_top tests, and the engine-to-Flag-Table bridge (22 passed, 1 skipped in 369.45s (0:06:09) ) | **PASS** | 371 s | logs/cocotb_suite.log | waves/cocotb_*.ghw |
+| michael_remap | Michael | Address remap through Ben's network: zero key, pass-through bits, exhaustive key, random keys (5 tests) | **PASS** | 17 s | logs/michael_remap.log | — |
+| michael_inverse | Michael | The reversed key is the exact inverse: round trips, true inverse, unreversed key fails (5 tests) | **PASS** | 28 s | logs/michael_inverse.log | — |
+| michael_mutation | Michael | Golden model on a placeholder network with 2 planted faults: must agree with the good build, catch both bad ones | **PASS** | 4 s | logs/michael_mutation.log | — |
+
+Open a waveform: `gtkwave waves/<name>.ghw` (for the churn and the whole system, add the matching `.gtkw` file to get the signals laid out).
+Not run here: Ben's original `churn_engine_tb.vhd` (same test as churn_engine_full, but needs about 5.5 GB of memory) and the full-size system test (`bash run_all_tests.sh --full-size`, +7 minutes, 6.1 GB).
