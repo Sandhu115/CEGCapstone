@@ -32,6 +32,7 @@ entity arbiter_toplevel is
         ram_we         : out std_logic;
         ram_addr       : out std_logic_vector(RAM_ADDR_WIDTH - 1 downto 0);
         ram_wdata      : out std_logic_vector(DATA_WIDTH - 1 downto 0);
+        ram_ready      : in  std_logic := '1';
         ram_rdata      : in  std_logic_vector(DATA_WIDTH - 1 downto 0);
         ram_rvalid     : in  std_logic
     );
@@ -86,6 +87,7 @@ begin
             cpu_we        => cpu_we,
             churn_req     => churn_req_s,
             churn_we      => churn_we_s,
+            ram_ready     => ram_ready,
             ram_outvalid  => ram_rvalid,
             churn_starved => churn_starved_s,
             mux_sel       => mux_sel_s,
@@ -116,6 +118,7 @@ begin
             clk         => clk,
             reset       => reset_s,
             dispatch_en => dispatch_en_s,
+            ram_ready   => ram_ready,
             mux_addr    => mux_addr_s,
             mux_wdata   => mux_wdata_s,
             mux_we      => mux_we_s,

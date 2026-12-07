@@ -11,6 +11,7 @@ entity arbiter_fsm is
         cpu_we : in std_logic;
         churn_req : in std_logic;
         churn_we : in std_logic;
+        ram_ready : in std_logic := '1';
         ram_outvalid : in std_logic;
         churn_starved : in std_logic;
         mux_sel : out std_logic;
@@ -37,7 +38,7 @@ begin
                 active_we <= next_active_we;
             end if;
     end process;
-    process(state,active_we,cpu_req,cpu_we,churn_req,churn_we,ram_outvalid,churn_starved)
+    process(state,active_we,cpu_req,cpu_we,churn_req,churn_we,ram_ready,ram_outvalid,churn_starved)
         begin
         next_state     <= state;
         next_active_we <= active_we;
@@ -82,14 +83,14 @@ begin
             when ARB_CPU_GRANT =>
                 mux_sel      <= MUX_SEL_CPU;
                 active_owner <= OWNER_CPU;
-                if active_we = '1' or ram_outvalid = '1' then
+                if (active_we = '1' and ram_ready = '1') or ram_outvalid = '1' then
                     next_state <= ARB_CHECK_PRIORITY;
                 end if;
 
             when ARB_CHURN_GRANT =>
                 mux_sel      <= MUX_SEL_CHURN;
                 active_owner <= OWNER_CHURN;
-                if active_we = '1' or ram_outvalid = '1' then
+                if (active_we = '1' and ram_ready = '1') or ram_outvalid = '1' then
                     next_state <= ARB_CHECK_PRIORITY;
                 end if;
 
