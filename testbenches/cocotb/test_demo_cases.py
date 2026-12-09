@@ -6,8 +6,8 @@ design exists to handle, one at a time, and shows each one working, with a line
 of output a person can read as it happens.
 
 Every component here is the team's own and structural where it matters: the
-Beneš network, Ben's churn engine, the arbiter. The RAM and flag table are
-behavioural models, as memories normally are.
+Beneš network, Ben's churn engine, the arbiter and the flag table. The RAM is
+a behavioural model, as memories normally are.
 
 THE CASES
 
@@ -315,8 +315,8 @@ async def demo(dut):
     # ------------------------------------------------------------- report
     lines = ["# AMTD system demo: the cases it has to handle", "",
              "Every component is the team's own. The Beneš network, the churn",
-             "engine and the arbiter are structural; the RAM and flag table are",
-             "behavioural models, as memories normally are.", ""]
+             "engine, the arbiter and the flag table are structural RTL; the RAM",
+             "is a behavioural model, as memories normally are.", ""]
     for case, text in REPORT:
         lines.append(f"- **{case}** {text}")
     out = os.environ.get("DEMO_CASES_RESULTS")
