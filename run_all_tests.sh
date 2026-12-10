@@ -104,7 +104,7 @@ run_tb() {
 }
 
 printf "${B}1. Team component testbenches (GHDL)${N}\n"
-run_tb switch_2x2          Michael "2x2 switch: every input and control case"           switch_tb                  "All tests completed successfully" 60
+run_tb switch_2x2          Ben     "2x2 switch: every input and control case"           switch_tb                  "All tests completed successfully" 60
 run_tb benes_network       Ben     "Beneš network PN-01..06: one-to-one, golden vectors, zero key, inverse" tb_permutation_network_v2 "PN PASS: 6 of 6" 120 "" "" "" 30us
 run_tb double_network      Ben     "Earlier old/new double network: one-to-one, inverse, rekey"  tb_double_permutation_network "[ALL TESTS PASSED]" 120 100ms "" "" 100us
 # Satveer's arbiter test (Dec 2, a85200b) sizes Ben's behavioral_ram to the real 2^19 words: as a signal array that
